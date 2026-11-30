@@ -20,7 +20,6 @@ Consider a hosted coding agent investigating a failing test. The service creates
 
 As we evolve pod sandboxing on Azure Kubernetes Service (AKS), we're looking closely at what it takes to make those workspaces isolated, efficient, and ready to use. Whether a service keeps workspaces running across multiple tasks or creates them on demand, sandbox startup time and resource consumption have a direct impact on the user experience.
 
-<!-- truncate -->
 
 This is the problem motivating our work on the Kata v2 runtime. We want less time and compute spent preparing sandboxes and more spent running applications, while preserving the VM-backed isolation that's increasingly important as AI agents execute potentially untrusted code.
 
