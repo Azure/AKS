@@ -59,7 +59,6 @@ This process prepares the guest environment, not the application itself. In our 
 
 The [Agent Sandbox cluster extension](https://learn.microsoft.com/azure/aks/agent-sandbox-cluster-extension?pivots=sandbox-kata), based on the open-source [agent-sandbox project](https://github.com/kubernetes-sigs/agent-sandbox), manages AI agent execution environments through a declarative Sandbox resource. You describe the container image, runtime, and resource requirements, and the extension controller creates and manages the sandbox pod. The [Pod snapshot cluster extension](https://learn.microsoft.com/azure/aks/pod-snapshot-cluster-extension?pivots=sandbox-kata) captures the runtime state of a sandboxed pod and stores it in Azure Blob storage. A new pod can then restore that state and resume processes quickly. For example, AI agents can resume a session with its in-memory context intact; an application with a costly initialization can start from a snapshotted warm state instead of cold-starting.
 
-Both extensions support the Kata v2 runtime. The Agent Sandbox cluster extension runs each Sandbox with the Kata v2 runtime, so every agent gets its own VM-isolated pod. The Pod snapshot cluster extension captures and restores the state of those Kata v2 pods. Together, they combine VM-backed isolation with fast, memory-intact resumes.
 
 ## Future improvements 
 
