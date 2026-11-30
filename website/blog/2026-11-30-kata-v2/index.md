@@ -73,4 +73,10 @@ To get started, follow the [Kata v2 preview setup and migration guidance](https:
 
 We're actively evolving pod sandboxing in AKS and welcome [feedback from early adopters](https://github.com/Azure/AKS/issues). Your experience with the Kata v2 preview will help shape future investments in workload isolation, performance, and support for agentic workloads.
 
-Stay tuned for the next posts in our Agents on AKS series, where we’ll build on this foundation with agent sandbox management, pod snapshot and restore, and the infrastructure and tooling for running agent sessions on AKS.
+## Next in Agents on AKS
+
+Kata v2 provides the runtime foundation for isolated execution. The [Agent Sandbox cluster extension ](https://github.com/Azure/AKS/pull/6121/aka.ms/aks/agent-sandbox)builds on that foundation with declarative execution-environment management. The [Pod snapshot cluster extension](https://github.com/Azure/AKS/pull/6121/aka.ms/aks/pod-snapshot) captures supported runtime state so processes can resume without repeating initialization.
+
+Both extensions support the Kata v2 runtime. The Agent Sandbox cluster extension runs each Sandbox with the Kata v2 runtime, so every agent gets its own VM-isolated pod. The Pod snapshot cluster extension captures and restores the state of those Kata v2 pods. Together, they combine VM-backed isolation with fast, memory-intact resumes.
+
+In the next Agents on AKS post, we’ll explore sandbox lifecycle management, pre-warmed environments, and snapshot restore, including the choice between Kata v2 on AKS nodes and serverless execution powered by Azure Container Instances.
