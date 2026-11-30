@@ -61,7 +61,7 @@ The [Agent Sandbox cluster extension](https://learn.microsoft.com/azure/aks/agen
 
 Both extensions support the Kata v2 runtime. The Agent Sandbox cluster extension runs each Sandbox with the Kata v2 runtime, so every agent gets its own VM-isolated pod. The Pod snapshot cluster extension captures and restores the state of those Kata v2 pods. Together, they combine VM-backed isolation with fast, memory-intact resumes.
 
-## Looking forward
+## Future improvements 
 
 While Kata v2 improves memory efficiency and startup latency today, we're continuing to invest in the performance of sandboxed workloads.
 
