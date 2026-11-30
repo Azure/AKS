@@ -2,7 +2,7 @@
 title: "How to run agents on AKS with pod sandboxing using Kata v2 (part I)"
 date: 2026-11-30
 description: "Explore Kata v2 pod sandboxing on AKS for AI agents, with lower memory overhead, faster sandbox startup, and extensions to manage and resume agent sessions."
-authors: [flora-taagen, allyford, wangyira]
+authors: [flora-taagen, ally-ford, amanda-wang]
 tags: [agent, ai, security, performance, azure-linux]
 draft: true
 ---
