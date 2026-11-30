@@ -65,7 +65,7 @@ Both extensions support the Kata v2 runtime. The Agent Sandbox cluster extension
 
 While Kata v2 improves memory efficiency and startup latency today, we're continuing to invest in the performance of sandboxed workloads.
 
-One area of focus is Azure Disk integration with virtio-blk, which provides sandboxed workloads with a more direct storage path. We expect this to reduce I/O overhead and improve performance for operations such as reading source files, restoring dependencies, and writing build artifacts on Azure Disk volumes.
+One area of focus is Azure Disk integration, which provides sandboxed workloads with a more direct storage path. We expect this to reduce I/O overhead and improve performance for operations such as reading source files, restoring dependencies, and writing build artifacts on Azure Disk volumes.
 
 ## Try the Kata v2 runtime (public preview)
 
