@@ -10,7 +10,7 @@ AI agents are moving beyond answering questions to carrying out tasks: investiga
 
 Many microservice deployments run reviewed application code in long-lived replicas that serve multiple requests. A hosted coding agent introduces a different execution pattern: its actions depend on the task, and its workspace may run model-generated code, install dependencies, and retain files and in-memory state across multiple steps. Separate sessions need appropriate isolation, while bursts of new tasks create demand for environments that are ready quickly. These requirements aren't unique to agents, but they come together in building agentic systems.
 
-This post opens Agents on AKS, a series exploring the infrastructure and tooling for agents that execute code and carry out multi-step tasks. We’ll examine how to isolate execution, prepare environments quickly, and manage their lifecycle and state. We start with Kata v2, using a hosted coding agent to illustrate the runtime requirements.
+This post opens **Agents on AKS**, a series exploring the infrastructure and tooling for agents that execute code and carry out multi-step tasks. We’ll examine how to isolate execution, prepare environments quickly, and manage their lifecycle and state. We start with Kata v2, using a hosted coding agent to illustrate the runtime requirements.
 
 <!-- truncate -->
 
