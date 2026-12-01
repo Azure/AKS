@@ -150,9 +150,6 @@ az vmss run-command invoke -g $MCRG -n "$VMSS" --subscription $SUB \
 | First model *load* on a new node | **Still slow** — baked files hydrate from storage on first read |
 | Repeat load on the same node | Fast — once read, the data is local and cached |
 
-The unconditional PIS win in this codelab is **skipping the image pull** (see
-[Example 2](2-precache-container-image.md)), not fast weight loading.
-
 > **Before you commit to this approach, know the trade-off.** Baking weights does
 > **not** make the model *load* faster. Files baked into a prepared image are
 > fetched from storage the first time they're read, so the first model load on each
