@@ -67,7 +67,7 @@ Cold start:   Boot guest -> Initialize Kata agent -> Start application -> Ready
 Template:     Restore prepared guest              -> Start application -> Ready
 ```
 
-In our end-to-end pod startup measurements with a representative workload and a 1-GiB VM, including Kubernetes control-plane time, Kata v2 with a preinitialized template delivered approximately 42% lower startup latency compared with a standard Kata VM launch. For agentic workloads that create workspaces on demand, that translates directly into less time spent preparing the execution environment before work can begin. 
+In our end-to-end pod startup measurements with a representative workload, including Kubernetes control-plane time, Kata v2 with a preinitialized template delivered approximately 42% lower startup latency compared with a standard Kata VM launch. For agentic workloads that create workspaces on demand, that translates directly into less time spent preparing the execution environment before work can begin. 
 
 In the current preview, templates must be initialized on each node, and templated pods use a fixed 2-GiB, 2-vCPU guest regardless of pod limits, a sizing trade-off to consider when planning density for small sandboxes. Follow the [setup guide](https://learn.microsoft.com/azure/aks/use-pod-sandboxing?pivots=kata-vm-isolation-v2-preview#create-sandboxed-pods-from-a-paused-preinitialized-template-vm-kata-vm-isolation-v2-preview) to get started.
 
