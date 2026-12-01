@@ -38,7 +38,7 @@ Each installment addresses a different part of running an agent:
 
 Agent Substrate, Agent Suite, and Agent Sessions are open-source projects, not AKS-managed features. Agent Suite and Agent Sessions are still pre-1.0 (v0.x). Refer to each project's documentation for support and compatibility guidance.
 
-We start with a hosted coding agent that needs an isolated environment to check out code, run tests, and propose a fix. Kata v2 reduces sandbox startup time and memory overhead while preserving VM-backed isolation, leaving more resources for the task itself.
+We start with a hosted coding agent that needs an isolated environment to check out code, run tests, and propose a fix. With a preinitialized template, Kata v2 reduces sandbox startup time and memory overhead while preserving VM-backed isolation, leaving more resources for the task itself.
 
 ## Keeping the isolation boundary, reducing the overhead
 
@@ -60,7 +60,7 @@ Reducing steady-state overhead is only part of the equation. For services that f
 
 Consider another developer submitting a task. Their coding session requires a separate workspace, but much of the guest initialization is identical to the workspace before it: booting the kernel, bringing up the Kata agent, and preparing the environment to run containers.
 
-Kata v2 lets us prepare an empty guest once and use that baseline to create separate sandbox instances. Each workspace gets its own isolated VM without repeating the full guest boot path:
+Kata v2 lets you prepare an empty guest once and use that baseline to create separate sandbox instances. Each workspace gets its own isolated VM without repeating the full guest boot path:
 
 ```text
 Cold start:   Boot guest -> Initialize Kata agent -> Start application -> Ready
@@ -79,7 +79,13 @@ One area of focus is Azure Disk integration, which provides sandboxed workloads 
 
 ## Try the Kata v2 runtime (public preview)
 
-To get started, follow the [Kata v2 preview setup and migration guidance](https://learn.microsoft.com/azure/aks/use-pod-sandboxing?pivots=kata-vm-isolation-v2-preview#use-kata-vm-isolation-v2-preview). Begin with a representative workload to validate storage, resource allocation, and runtime compatibility before expanding adoption across your environment.
+To get started, follow the [Kata v2 preview setup and migration guidance](https://learn.microsoft.com/azure/aks/use-pod-sandboxing?pivots=kata-vm-isolation-v2-preview#use-kata-vm-isolation-v2-preview). The preview requires:
+
+- Registration of `KataVMIsolationV2Preview` 
+- A new Azure Linux node pool. Existing node pools can’t be converted.
+- Node image version `202611.13.0` or later. Availability varies by region as the image rolls out. Track availability using the [AKS Release Tracker](https://releases.aks.azure.com/AzureLinux).
+
+Begin with a representative workload to validate storage, resource allocation, and runtime compatibility before expanding adoption across your environment.
 
 We're actively evolving pod sandboxing in AKS and welcome [feedback from early adopters](https://github.com/Azure/AKS/issues). Your experience with the Kata v2 preview will help shape future investments in workload isolation, performance, and support for agentic workloads.
 
