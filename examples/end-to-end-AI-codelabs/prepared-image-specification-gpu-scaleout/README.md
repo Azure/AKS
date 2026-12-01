@@ -21,7 +21,7 @@ flowchart LR
     BAKE --> N1[GPU node 1]
     BAKE --> N2[GPU node 2]
     BAKE --> N3[GPU node N]
-    N1 -.->|zero pull / zero download| READY[Ready in minutes]
+    N1 -.->|no registry pull| READY[Pods start without pulling images]
     N2 -.-> READY
     N3 -.-> READY
 ```
@@ -30,7 +30,7 @@ flowchart LR
 
 | # | Example | What you bake | Why it matters |
 |---|---|---|---|
-| 1 | [Bake model weights](1-bake-model-weights.md) | A 15 GB Qwen2.5-7B checkpoint onto the node's local **NVMe** | The model is on local disk at boot — no model download at scale-out |
+| 1 | [Bake model weights](1-bake-model-weights.md) | A 15 GB Qwen2.5-7B checkpoint onto the node's local **NVMe** | No Hugging Face download at scale-out; pinned, reproducible weights (note: the first load still hydrates from storage slowly) |
 | 2 | [Pre-cache a container image](2-precache-container-image.md) | The `vllm/vllm-openai` inference image | No image pull at scale-out — the slowest part of GPU pod startup |
 | 3 | [Bake a custom GPU driver](3-custom-gpu-driver.md) | A pinned NVIDIA `595.91.07` driver | Pin an exact driver version that survives the AKS node bootstrap |
 
@@ -43,8 +43,9 @@ to PIS, start with Example 2: it's the simplest and has no customization script.
 After these examples you'll be able to:
 
 - Create a PIS resource and attach a version to a GPU node pool to trigger a bake.
-- Bake large model weights onto fast local NVMe storage and serve them with zero
-  network at scale-out.
+- Bake large model weights into the node image to remove the Hugging Face
+  download at scale-out, and weigh the first-load hydration trade-off against
+  downloading from co-located storage.
 - Pre-cache a large container image so GPU pods start without an image pull.
 - Bake a pinned custom GPU driver that survives the AKS node bootstrap, and make
   the node schedulable with the NVIDIA GPU Operator.
