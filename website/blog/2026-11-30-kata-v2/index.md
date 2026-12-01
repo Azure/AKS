@@ -30,12 +30,13 @@ These workflows may wait for a person, a tool, or more data before continuing. I
 Each installment addresses a different part of running an agent:
 
 - **Isolate code execution.** Pod sandboxing with Kata v2 gives each sandboxed pod its own guest kernel, with lower memory overhead and faster guest startup.
-- **Manage execution environments.** The [Agent Sandbox cluster extension](https://aka.ms/aks/agent-sandbox) manages sandboxes and optional warm pools. The [Pod snapshot cluster extension](https://aka.ms/aks/pod-snapshot) suspends and restores from pod memory. 
+- **Manage execution environments.** The [Agent Sandbox cluster extension](https://aka.ms/aks/agent-sandbox) manages sandboxes and optional warm pools. The [Pod snapshot cluster extension](https://aka.ms/aks/pod-snapshot) suspends and restores from pod memory.
 - **Handle frequent activations.** [Agent Substrate](https://github.com/agent-substrate/substrate) separates agent activation from pod provisioning, resuming agents onto reusable worker pods.
-- **Define agents and manage sessions/tasks.** [Agent Suite](https://github.com/agent-primitives/suite) packages instructions and tool dependencies. [Agent Sessions](https://github.com/agent-primitives/sessions) provides a common lifecycle contract with pluggable execution backends. 
-- **Bring the application together.** An agent application runtime connects instructions, tools, sessions, and execution to carry out tasks.
+- **Define agents and manage sessions/tasks.** [Agent Suite](https://github.com/agent-primitives/suite) packages instructions and tool dependencies. [Agent Sessions](https://github.com/agent-primitives/sessions) provides a common lifecycle contract with pluggable execution backends.
 
 ![Running agents on AKS: applications use Agent Suite for packaging and Agent Sessions to manage sessions/tasks. The Agent Sandbox cluster extension manages one pod per sandbox, with optional process-state capture through the Pod snapshot cluster extension and a choice of Kata v2 using Cloud Hypervisor microVMs on AKS nodes or ACI serverless. Agent Substrate resumes saved agent state on a reusable worker pool.](./agents-on-aks-series.jpg)
+
+Agent Substrate, Agent Suite, and Agent Sessions are open-source projects, not AKS-managed features. Agent Suite and Agent Sessions are still pre-1.0 (v0.x). Refer to each project's documentation for support and compatibility guidance.
 
 We start with a hosted coding agent that needs an isolated environment to check out code, run tests, and propose a fix. Kata v2 reduces sandbox startup time and memory overhead while preserving VM-backed isolation, leaving more resources for the task itself.
 
@@ -68,9 +69,9 @@ Template:     Restore prepared guest              -> Start application -> Ready
 
 In our measurements, creating a sandbox from a preinitialized VM template delivered up to 42% lower startup latency compared to a standard Kata VM launch. For agentic workloads that create workspaces on demand, that translates directly into less time spent preparing the execution environment before work can begin. To create a template and use it for new sandboxed pods, follow the [setup guide](https://learn.microsoft.com/azure/aks/use-pod-sandboxing?pivots=kata-vm-isolation-v2-preview#create-sandboxed-pods-from-a-paused-preinitialized-template-vm-kata-vm-isolation-v2-preview).
 
-This process prepares the guest environment, not the application itself. In our example, the workspace still requires repository checkout, dependency installation, and initialization of build and test tooling. Resuming a previously initialized coding session requires preserving and restoring application state. 
+This process prepares the guest environment, not the application itself. In our example, the workspace still requires repository checkout, dependency installation, and initialization of build and test tooling. Resuming a previously initialized coding session requires preserving and restoring application state.
 
-## Future improvements 
+## Future improvements
 
 While Kata v2 improves memory efficiency and startup latency today, we're continuing to invest in the performance of sandboxed workloads.
 
