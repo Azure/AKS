@@ -1,27 +1,43 @@
 ---
-title: "How to run agents on AKS with pod sandboxing using Kata v2 (part I)"
+title: "Agents on AKS, part I: Isolated execution with Kata v2"
 date: 2026-11-30
-description: "Explore Kata v2 pod sandboxing on AKS for AI agents, with lower memory overhead, faster sandbox startup, and extensions to manage and resume agent sessions."
+description: "Explore isolated agent execution on AKS with Kata v2 pod sandboxing, lower memory overhead, and faster guest startup in part I of the Agents on AKS series."
 authors: [flora-taagen, ally-ford, amanda-wang]
 tags: [agent, ai, security, performance, azure-linux]
 draft: true
 ---
-AI agents are moving beyond answering questions to carrying out tasks: investigating failures, modifying code, and running tests. As developers connect models to tools and code execution, the infrastructure must support more than inference. It must provide an execution environment with the right permissions, isolation, and lifecycle for each task.
+AI agents are moving beyond answering questions to carrying out tasks: investigating service failures, reconciling records, analyzing data, and modifying code. As developers connect models to tools and code execution, the infrastructure must support more than inference. It must provide an execution environment with the isolation, lifecycle management, and access controls your organization requires.
 
 Many microservice deployments run reviewed application code in long-lived replicas that serve multiple requests. A hosted coding agent introduces a different execution pattern: its actions depend on the task, and its workspace may run model-generated code, install dependencies, and retain files and in-memory state across multiple steps. Separate sessions need appropriate isolation, while bursts of new tasks create demand for environments that are ready quickly. These requirements aren't unique to agents, but they come together in building agentic systems.
 
-This post opens **Agents on AKS**, a series exploring the infrastructure and tooling for agents that execute code and carry out multi-step tasks. We’ll examine how to isolate execution, prepare environments quickly, and manage their lifecycle and state. We start with Kata v2, using a hosted coding agent to illustrate the runtime requirements.
+This post opens **Agents on AKS**, a series about connecting agent applications to isolated compute on Azure Kubernetes Service (AKS). We'll work through the pieces: sandbox isolation, environment management, efficient execution at scale, and portable agent definitions and sessions. We'll also look at how an agent application runtime brings those concerns together. Part I focuses on VM-isolated execution with Kata v2, using a hosted coding agent to show why memory overhead and guest startup time matter.
 
 <!-- truncate -->
 
-Building an AI assistant that can carry out tasks means thinking beyond model inference. When an agent writes and executes code, the execution environment becomes part of both the application's security model and the user experience.
+## Where this matters for your business
 
-Consider a hosted coding agent investigating a failing test. The service creates an isolated workspace where the agent can check out code, run tests, and propose a fix. Creating that workspace consumes time and memory, and as usage scales those costs directly affect responsiveness and cluster efficiency.
+Software development is one example. The same execution needs show up wherever an agent uses tools or runs code to complete work:
 
-As we evolve pod sandboxing on Azure Kubernetes Service (AKS), we're looking closely at what it takes to make those workspaces isolated, efficient, and ready to use. Whether a service keeps workspaces running across multiple tasks or creates them on demand, sandbox startup time and resource consumption have a direct impact on the user experience.
+- **Customer service:** Gather account history, run diagnostics, and prepare a resolution for review, helping teams resolve cases with fewer handoffs.
+- **Finance operations:** Run reconciliation scripts, investigate mismatched invoices, and prepare an exception report, helping reviewers focus on discrepancies rather than manual matching.
+- **Business analysis:** Execute queries and analysis code against approved datasets to explain changes in sales, inventory, or demand, shortening the path from a question to a decision.
+- **IT operations:** Collect diagnostic evidence, test a proposed fix in an isolated environment, and prepare a remediation plan for approval, helping teams investigate incidents faster.
 
+These workflows may wait for a person, a tool, or more data before continuing. Isolation helps separate execution environments, fast startup reduces waiting, and saved state helps work resume without repeating setup. Applications still need to enforce data access, approvals, and audit requirements.
 
-This is the problem motivating our work on the Kata v2 runtime. We want less time and compute spent preparing sandboxes and more spent running applications, while preserving the VM-backed isolation that's increasingly important as AI agents execute potentially untrusted code.
+## How the series fits together
+
+Each installment addresses a different part of running an agent:
+
+- **Isolate code execution.** Pod sandboxing with Kata v2 gives each sandboxed pod its own guest kernel, with lower memory overhead and faster guest startup.
+- **Manage execution environments.** The [Agent Sandbox cluster extension](https://aka.ms/aks/agent-sandbox) manages sandboxes and optional warm pools. The [Pod snapshot cluster extension](https://aka.ms/aks/pod-snapshot) suspends and restores from pod memory. 
+- **Handle frequent activations.** [Agent Substrate](https://github.com/agent-substrate/substrate) separates agent activation from pod provisioning, resuming agents onto reusable worker pods.
+- **Define agents and manage sessions/tasks.** [Agent Suite](https://github.com/agent-primitives/suite) packages instructions and tool dependencies. [Agent Sessions](https://github.com/agent-primitives/sessions) provides a common lifecycle contract with pluggable execution backends. 
+- **Bring the application together.** An agent application runtime connects instructions, tools, sessions, and execution to carry out tasks.
+
+![Running agents on AKS: applications use Agent Suite for packaging and Agent Sessions to manage sessions/tasks. The Agent Sandbox cluster extension manages one pod per sandbox, with optional process-state capture through the Pod snapshot cluster extension and a choice of Kata v2 using Cloud Hypervisor microVMs on AKS nodes or ACI serverless. Agent Substrate resumes saved agent state on a reusable worker pool.](./agents-on-aks-series.jpg)
+
+We start with a hosted coding agent that needs an isolated environment to check out code, run tests, and propose a fix. Kata v2 reduces sandbox startup time and memory overhead while preserving VM-backed isolation, leaving more resources for the task itself.
 
 ## Keeping the isolation boundary, reducing the overhead
 
@@ -52,12 +68,7 @@ Template:     Restore prepared guest              -> Start application -> Ready
 
 In our measurements, creating a sandbox from a preinitialized VM template delivered up to 42% lower startup latency compared to a standard Kata VM launch. For agentic workloads that create workspaces on demand, that translates directly into less time spent preparing the execution environment before work can begin. To create a template and use it for new sandboxed pods, follow the [setup guide](https://learn.microsoft.com/azure/aks/use-pod-sandboxing?pivots=kata-vm-isolation-v2-preview#create-sandboxed-pods-from-a-paused-preinitialized-template-vm-kata-vm-isolation-v2-preview).
 
-This process prepares the guest environment, not the application itself. In our example, the workspace still requires repository checkout, dependency installation, and initialization of build and test tooling. Resuming a previously initialized coding session requires preserving and restoring application state. This is where the Agent Sandbox and Pod snapshot cluster extensions come in.
-
-## Using Kata v2 runtime in the Agent Sandbox cluster extension and Pod snapshot cluster extension
-
-The [Agent Sandbox cluster extension](https://learn.microsoft.com/azure/aks/agent-sandbox-cluster-extension?pivots=sandbox-kata), based on the open-source [agent-sandbox project](https://github.com/kubernetes-sigs/agent-sandbox), manages AI agent execution environments through a declarative Sandbox resource. You describe the container image, runtime, and resource requirements, and the extension controller creates and manages the sandbox pod. The [Pod snapshot cluster extension](https://learn.microsoft.com/azure/aks/pod-snapshot-cluster-extension?pivots=sandbox-kata) captures the runtime state of a sandboxed pod and stores it in Azure Blob storage. A new pod can then restore that state and resume processes quickly. For example, AI agents can resume a session with its in-memory context intact; an application with a costly initialization can start from a snapshotted warm state instead of cold-starting.
-
+This process prepares the guest environment, not the application itself. In our example, the workspace still requires repository checkout, dependency installation, and initialization of build and test tooling. Resuming a previously initialized coding session requires preserving and restoring application state. This is where the Agent Sandbox cluster extension and Pod snapshot cluster extension come in.
 
 ## Future improvements 
 
@@ -73,8 +84,4 @@ We're actively evolving pod sandboxing in AKS and welcome [feedback from early a
 
 ## Next in Agents on AKS
 
-Kata v2 provides the runtime foundation for isolated execution. The [Agent Sandbox cluster extension ](https://learn.microsoft.com/azure/aks/agent-sandbox-cluster-extension?pivots=sandbox-kata)builds on that foundation with declarative execution-environment management. The [Pod snapshot cluster extension](https://learn.microsoft.com/azure/aks/pod-snapshot-cluster-extension?pivots=sandbox-kata) captures supported runtime state so processes can resume without repeating initialization.
-
-Both extensions support the Kata v2 runtime. The Agent Sandbox cluster extension runs each Sandbox with the Kata v2 runtime, so every agent gets its own VM-isolated pod. The Pod snapshot cluster extension captures and restores the state of those Kata v2 pods. Together, they combine VM-backed isolation with fast, memory-intact resumes.
-
-In the next Agents on AKS post, we’ll explore sandbox lifecycle management, pre-warmed environments, and snapshot restore, including the choice between Kata v2 on AKS nodes and serverless execution powered by Azure Container Instances.
+In the next Agents on AKS post, we’ll explore sandbox lifecycle management and warm pools with the [Agent Sandbox cluster extension](https://aka.ms/aks/agent-sandbox), and state capture and restore with the [Pod snapshot cluster extension](https://aka.ms/aks/pod-snapshot). We’ll also cover the choice between Kata v2 on AKS nodes and serverless execution powered by Azure Container Instances.
