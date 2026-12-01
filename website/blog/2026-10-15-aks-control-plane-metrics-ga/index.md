@@ -1,6 +1,6 @@
 ---
 title: "Keep your API server healthy with AKS control plane metrics"
-date: 2026-10-15
+date: 2026-12-01
 description: "AKS control plane metrics are GA. Keep your API server healthy by tracking demand, capacity, latency, and 429s, then find the client behind the load and fix it."
 authors: [reshmi-mangalore, david-kydd]
 tags: [monitoring, observability, metrics, azure-monitor, grafana, troubleshooting]
