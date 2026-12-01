@@ -67,7 +67,7 @@ Cold start:   Boot guest -> Initialize Kata agent -> Start application -> Ready
 Template:     Restore prepared guest              -> Start application -> Ready
 ```
 
-In our end-to-end pod startup measurements with a representative workload, including Kubernetes control-plane time, Kata v2 with a preinitialized template delivered approximately 42% lower startup latency compared with a standard Kata VM launch. For agentic workloads that create workspaces on demand, that translates directly into less time spent preparing the execution environment before work can begin. 
+In our end-to-end pod startup measurements with a representative workload, including Kubernetes control-plane time, Kata v2 with a preinitialized template delivered approximately 42% lower startup latency compared with a standard Kata VM launch. For agentic workloads that create workspaces on demand, that translates directly into less time spent preparing the execution environment before work can begin.
 
 In the current preview, templates must be initialized on each node, and templated pods use a fixed 2-GiB, 2-vCPU guest regardless of pod limits, a sizing trade-off to consider when planning density for small sandboxes. Follow the [setup guide](https://learn.microsoft.com/azure/aks/use-pod-sandboxing?pivots=kata-vm-isolation-v2-preview#create-sandboxed-pods-from-a-paused-preinitialized-template-vm-kata-vm-isolation-v2-preview) to get started.
 
@@ -83,7 +83,7 @@ One area of focus is Azure Disk integration, which provides sandboxed workloads 
 
 To get started, follow the [Kata v2 preview setup and migration guidance](https://learn.microsoft.com/azure/aks/use-pod-sandboxing?pivots=kata-vm-isolation-v2-preview#use-kata-vm-isolation-v2-preview). The preview requires:
 
-- Registration of `KataVMIsolationV2Preview` 
+- Registration of `KataVMIsolationV2Preview`
 - A new Azure Linux node pool. Existing node pools can’t be converted.
 - Node image version `202611.13.0` or later. Availability varies by region as the image rolls out. Track availability using the [AKS Release Tracker](https://releases.aks.azure.com/AzureLinux).
 
