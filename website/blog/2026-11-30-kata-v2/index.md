@@ -48,7 +48,7 @@ Creating that isolated environment takes time and resources. Before a coding age
 
 These costs fall into two categories: initialization work performed whenever a new sandbox is created, and resource overhead that persists throughout the sandbox lifecycle. Kata v2 improves both areas. New sandboxes can be created more quickly by starting from a preinitialized template instead of performing a full VM boot sequence, while a leaner runtime reduces the resources consumed by running sandboxes.
 
-The runtime improvements build on the upstream Rust implementation. The new Rust-based runtime and deferred paging deliver 29% lower pod memory usage compared to the previous Golang implementation, leaving more node memory available for applications.
+The runtime improvements build on the upstream Rust implementation. Deferred paging delays populating guest-memory pages until they’re needed, rather than eagerly loading the entire snapshot at startup. In testing with a representative workload, the new Rust-based runtime and deferred paging deliver 29% lower pod memory usage compared to the previous Golang implementation, leaving more node memory available for applications.
 
 Configured [RuntimeClass memory overhead](https://learn.microsoft.com/azure/aks/considerations-pod-sandboxing#runtimeclass-memory-overhead) also drops from 600Mi to 32Mi. Kubernetes uses this setting to account for the resource overhead of the Kata VM and associated runtime components during scheduling. A smaller overhead allowance makes more cluster capacity available to workloads.
 
@@ -67,7 +67,9 @@ Cold start:   Boot guest -> Initialize Kata agent -> Start application -> Ready
 Template:     Restore prepared guest              -> Start application -> Ready
 ```
 
-In our measurements, creating a sandbox from a preinitialized VM template delivered up to 42% lower startup latency compared to a standard Kata VM launch. For agentic workloads that create workspaces on demand, that translates directly into less time spent preparing the execution environment before work can begin. To create a template and use it for new sandboxed pods, follow the [setup guide](https://learn.microsoft.com/azure/aks/use-pod-sandboxing?pivots=kata-vm-isolation-v2-preview#create-sandboxed-pods-from-a-paused-preinitialized-template-vm-kata-vm-isolation-v2-preview).
+In our end-to-end pod startup measurements with a representative workload and a 1-GiB VM, including Kubernetes control-plane time, Kata v2 with a preinitialized template delivered approximately 42% lower startup latency compared with a standard Kata VM launch. For agentic workloads that create workspaces on demand, that translates directly into less time spent preparing the execution environment before work can begin. 
+
+In the current preview, templates must be initialized on each node, and templated pods use a fixed 2-GiB, 2-vCPU guest regardless of pod limits, a sizing trade-off to consider when planning density for small sandboxes. Follow the [setup guide](https://learn.microsoft.com/azure/aks/use-pod-sandboxing?pivots=kata-vm-isolation-v2-preview#create-sandboxed-pods-from-a-paused-preinitialized-template-vm-kata-vm-isolation-v2-preview) to get started.
 
 This process prepares the guest environment, not the application itself. In our example, the workspace still requires repository checkout, dependency installation, and initialization of build and test tooling. Resuming a previously initialized coding session requires preserving and restoring application state.
 
