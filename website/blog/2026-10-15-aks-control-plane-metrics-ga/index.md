@@ -272,7 +272,11 @@ Pay close attention to `LIST`, `GET`, `WATCH`, `PATCH`, `UPDATE`, and `CREATE` r
 
 ## Find the client behind the load
 
-Control plane metrics tell you *what* is happening, but not *who* is causing it. To identify the client, use AKS [control plane resource logs](https://learn.microsoft.com/azure/aks/monitor-aks#aks-control-plane-resource-logs), which record the user agent, identity, verb, and response code for each API request.
+Control plane metrics tell you *what* is happening, but not *who* is causing it.
+
+For expensive `LIST` traffic, start with the [API server resource intensive listing detector](https://learn.microsoft.com/troubleshoot/azure/azure-kubernetes/create-upgrade-delete/troubleshoot-apiserver-etcd#step-2-identify-and-analyze-latency-for-a-user-agent). In your AKS cluster in the Azure portal, go to **Diagnose and solve problems** > **Cluster and Control Plane Availability and Performance** > **API server resource intensive listing detector**. It provides a high-level view of agents and workloads making large or frequent `LIST` calls over a 30-minute analysis window, without requiring audit-log collection in a Log Analytics workspace. The detector counts only successful `LIST` calls, not failed or throttled requests.
+
+For detailed client analysis, including `429` responses and other request types, use AKS [control plane resource logs](https://learn.microsoft.com/azure/aks/monitor-aks#aks-control-plane-resource-logs), which record the user agent, identity, verb, and response code for each API request.
 
 Enable the audit log categories through a diagnostic setting that sends data to a Log Analytics workspace in resource-specific mode:
 
@@ -302,7 +306,7 @@ Once you've identified the source of the pressure, these changes resolve most AP
 - **Limit an overwhelming client.** If a single client continues to overload the control plane, create a dedicated FlowSchema and PriorityLevelConfiguration to cap its concurrency. Avoid modifying the default API Priority and Fairness objects, which protect system traffic. See [Throttle a client that's overwhelming the control plane](https://learn.microsoft.com/troubleshoot/azure/azure-kubernetes/create-upgrade-delete/troubleshoot-apiserver-etcd#solution-5b-throttle-a-client-thats-overwhelming-the-control-plane).
 - **Use the right pricing tier.** The Free tier is intended for development and testing. For production clusters, use the [Standard tier](https://learn.microsoft.com/azure/aks/free-standard-pricing-tiers), which supports clusters up to 5,000 nodes and includes a financially backed uptime SLA for the API server.
 
-For more guidance, see [Best practices for performance and scaling for large workloads in AKS](https://learn.microsoft.com/azure/aks/best-practices-performance-scale-large).
+For step-by-step diagnosis and mitigation, see [Troubleshoot API server and etcd problems in AKS](https://learn.microsoft.com/troubleshoot/azure/azure-kubernetes/create-upgrade-delete/troubleshoot-apiserver-etcd). To reduce control plane load as your workloads grow, follow the [performance and scaling best practices for large workloads in AKS](https://learn.microsoft.com/azure/aks/best-practices-performance-scale-large).
 
 To turn these signals into proactive alerts, configure [Prometheus rule groups](https://learn.microsoft.com/azure/azure-monitor/metrics/prometheus-rule-groups) and [Prometheus metric alerts](https://learn.microsoft.com/azure/azure-monitor/alerts/prometheus-alerts) in Azure Monitor. Treat the guidance in this post as a starting point and use a short persistence window to avoid paging on transient spikes.
 
