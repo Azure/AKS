@@ -4,32 +4,7 @@
 weights on local disk at boot — **no Hugging Face download at scale-out** and a
 pinned, reproducible copy. **Time:** ~50 min (mostly the one-time bake).
 
-> **Read this before you choose this approach.** Baking weights does **not** make
-> the model *load* faster. Files baked into a prepared image are fetched from
-> storage the first time they're read, so the first model load on each new node is
-> **slow** — in our runs ~15 minutes for this 15 GB checkpoint (see
-> [Measured results](#validation-status)). PIS also does **not** change node
-> `Ready` time. What baking weights buys you is **independence from Hugging Face**
-> (no egress, no rate-limits, a pinned revision), not latency. If your goal is a
-> fast first token, downloading the weights from co-located storage at pod start is
-> usually faster than baking them — this example shows the honest numbers so you
-> can decide. This matches the AKS cold-start analysis:
-> [Reducing AKS cold starts with PIS](https://github.com/Azure/AKS/blob/master/website/blog/2026-10-16-reducing-aks-cold-starts-with-prepared-image-specification/index.md).
-
 Complete the [shared one-time setup](README.md#one-time-setup) first.
-
-## What baking weights does and doesn't do
-
-| | Effect |
-|---|---|
-| Node `Ready` time | **Unchanged** — PIS doesn't speed up VM boot or cluster join |
-| Hugging Face download at pod start | **Eliminated** — the weights are already on the node |
-| Reproducibility | **Improved** — a pinned revision travels with the image |
-| First model *load* on a new node | **Still slow** — baked files hydrate from storage on first read |
-| Repeat load on the same node | Fast — once read, the data is local and cached |
-
-The unconditional PIS win in this codelab is **skipping the image pull** (see
-[Example 2](2-precache-container-image.md)), not fast weight loading.
 
 ## The storage gotcha (where the baked weights live)
 
@@ -164,6 +139,31 @@ az vmss run-command invoke -g $MCRG -n "$VMSS" --subscription $SUB \
 ```
 
 **Checkpoint:** `/opt/models/qwen` is ~15 GB with all four safetensors shards.
+
+## What baking weights does and doesn't do
+
+| | Effect |
+|---|---|
+| Node `Ready` time | **Unchanged** — PIS doesn't speed up VM boot or cluster join |
+| Hugging Face download at pod start | **Eliminated** — the weights are already on the node |
+| Reproducibility | **Improved** — a pinned revision travels with the image |
+| First model *load* on a new node | **Still slow** — baked files hydrate from storage on first read |
+| Repeat load on the same node | Fast — once read, the data is local and cached |
+
+The unconditional PIS win in this codelab is **skipping the image pull** (see
+[Example 2](2-precache-container-image.md)), not fast weight loading.
+
+> **Before you commit to this approach, know the trade-off.** Baking weights does
+> **not** make the model *load* faster. Files baked into a prepared image are
+> fetched from storage the first time they're read, so the first model load on each
+> new node is **slow** — in our runs ~15 minutes for this 15 GB checkpoint (see
+> [Measured results](#validation-status)). PIS also does **not** change node
+> `Ready` time. What baking weights buys you is **independence from Hugging Face**
+> (no egress, no rate-limits, a pinned revision), not latency. If your goal is a
+> fast first token, downloading the weights from co-located storage at pod start is
+> usually faster than baking them — this example shows the honest numbers so you
+> can decide. This matches the AKS cold-start analysis:
+> [Reducing AKS cold starts with PIS](https://github.com/Azure/AKS/blob/master/website/blog/2026-10-16-reducing-aks-cold-starts-with-prepared-image-specification/index.md).
 
 ## 5. Serve the baked model (no model download)
 
