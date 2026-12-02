@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# PIS NodeImageBuildTime customization: bake a PINNED NVIDIA driver into the STANDARD ROOT.
-# On current (post-AgentBaker #9694) gen2 VHDs the node carries no /opt/azure/aks-gpu/dkms-marker,
-# so CSE cleanUpPrebakedGPUDriver early-returns and this driver survives a --gpu-driver None pool
-# with NO workaround. 570.x/580.95 fail to compile on kernel 6.8.0-1073-azure (4-arg
-# pci_resize_resource backport); 595.91.07 builds and supports H100 (Hopper).
+# PIS NodeImageBuildTime customization: bake a PINNED NVIDIA driver into the STANDARD ROOT
+# with DKMS so it survives node bootstrap on a --gpu-driver None pool. 570.x/580.95 fail to
+# compile on kernel 6.8.0-1073-azure (4-arg pci_resize_resource backport); 595.91.07 builds
+# and supports H100 (Hopper).
 set -euxo pipefail
 
 DRIVER_VERSION="595.91.07"

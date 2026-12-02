@@ -9,6 +9,17 @@ reproducibility, or to match a CUDA stack — you can bake it with PIS. This
 example shows the current behavior on up-to-date node images, where a baked
 driver survives a `--gpu-driver None` pool.
 
+> ⚠️ **Unsupported configuration — you own the driver lifecycle.** This example
+> uses `--gpu-driver None`, for which the
+> [AKS-managed GPU nodes doc](https://learn.microsoft.com/azure/aks/aks-managed-gpu-nodes)
+> states that *Microsoft doesn't support or manage the NVIDIA drivers or any other
+> GPU components on these nodes.* The baked driver surviving the node bootstrap
+> relies on internal provisioning behavior that **can change between releases** —
+> it worked on the node images we tested, but treat it as best-effort, not a
+> guarantee. You are responsible for driver compatibility across node-image and
+> Kubernetes upgrades (see
+> [What a Kubernetes upgrade does](#what-a-kubernetes-upgrade-does)).
+
 Complete the [shared one-time setup](README.md#one-time-setup) first.
 
 ## Pick a driver version that *builds* on the node's kernel
@@ -75,6 +86,7 @@ PIS_VER_ID=$(az aks prepared-image-specification version show -g $RG \
 az aks nodepool add -g $RG --cluster-name $CLUSTER --subscription $SUB \
   --name driverpool --mode User \
   --node-count 1 --node-vm-size $GPU_SKU --zones $ZONE \
+  --enable-managed-gpu=false \
   --gpu-driver None \
   --prepared-image-specification-id "$PIS_VER_ID"
 ```
@@ -180,10 +192,34 @@ version `nvidia-smi` prints is the *driver's* maximum supported CUDA, not the
 toolkit in the container — so it can differ from the managed-driver node in
 Example 2, which is expected.)
 
-> **Note:** your wiki/past runs on older containerd needed a manual
-> `/etc/containerd/conf.d` import fix for the Operator's nvidia runtime. On the
-> node image used here (containerd **2.3.7** + current toolkit) that was **not
-> needed** — the `nvidia-cuda-validator` completed without any containerd edit.
+> **Note:** Older containerd versions needed a manual `/etc/containerd/conf.d`
+> import for the Operator's nvidia runtime. On the node image used here (containerd
+> **2.3.7** + current toolkit) it wasn't needed — the `nvidia-cuda-validator`
+> completed without any containerd edit.
+
+## What a Kubernetes upgrade does
+
+A Kubernetes (or node-image) upgrade **rebuilds the prepared image** and
+**re-runs your customization script on the new node image** — AKS spins up a fresh
+PIS build VM during the upgrade and bakes the driver again (we watched this: a
+`pis…` build VMSS appeared for ~20 min mid-upgrade, then tore down). Two
+consequences follow:
+
+- **The driver is recompiled, not carried over.** `customize-driver.sh` runs again
+  against whatever kernel the new node image ships. If the pinned driver still
+  builds on that kernel, the node comes back with your driver and the upgrade
+  succeeds — in our test, upgrading `1.36.5 → 1.37.1` landed on the *same* node
+  image (`…202611.13.0`, kernel `6.8.0-1073-azure`), so `595.91.07` recompiled and
+  survived.
+- **A kernel bump the driver can't build against fails the upgrade.** If the new
+  node image ships a newer kernel and your pinned driver's conftests don't support
+  it (the same `pci_resize_resource` wall that blocks `570.x`/`580.95` on
+  `6.8.0-1073-azure`), the re-bake fails — and the pool upgrade fails with it.
+
+**Before you upgrade:** bake and validate a **new PIS version** of the driver
+against the target node image's kernel first (create a throwaway pool on the target
+Kubernetes version and confirm the driver builds), then upgrade. Don't assume a
+driver that built on today's kernel will build on tomorrow's.
 
 ## Troubleshoot
 
@@ -229,6 +265,13 @@ AKS 1.35.6, kernel `6.8.0-1073-azure`, containerd 2.3.7:
 - GPU Operator `driver.enabled=false` made the node schedulable; a GPU pod ran
   `nvidia-smi` reporting **Driver Version 595.91.07 / CUDA 13.2**.
 - No `/etc/containerd/conf.d` import fix was required on this toolkit/containerd.
+- **Upgrade re-bake confirmed** (separate run, eastus): upgrading the pool
+  `1.36.5 → 1.37.1` re-ran the PIS bake — a `pis…` build VM appeared for ~20 min
+  mid-upgrade, then tore down. The hop kept the same node image/kernel
+  (`…202611.13.0` / `6.8.0-1073-azure`), so `595.91.07` recompiled and the driver
+  survived (`nvidia-smi` still `595.91.07`, DKMS `installed`, upgrade `Succeeded`).
+  A kernel-changing hop would re-test the compile — see
+  [What a Kubernetes upgrade does](#what-a-kubernetes-upgrade-does).
 
 ## Next
 
