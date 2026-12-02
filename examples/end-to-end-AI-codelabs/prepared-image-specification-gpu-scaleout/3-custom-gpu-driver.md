@@ -9,7 +9,7 @@ reproducibility, or to match a CUDA stack — you can bake it with PIS. This
 example shows the current behavior on up-to-date node images, where a baked
 driver survives a `--gpu-driver None` pool.
 
-> ⚠️ **Unsupported configuration — you own the driver lifecycle.** This example
+> ⚠️ **You own the driver lifecycle.** This example
 > uses `--gpu-driver None`, for which the
 > [AKS-managed GPU nodes doc](https://learn.microsoft.com/azure/aks/aks-managed-gpu-nodes)
 > states that *Microsoft doesn't support or manage the NVIDIA drivers or any other
