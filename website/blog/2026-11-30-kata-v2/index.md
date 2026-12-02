@@ -1,10 +1,9 @@
 ---
 title: "Agents on AKS, part I: Isolated execution with Kata v2"
-date: 2026-11-30
+date: 2026-12-02
 description: "Explore isolated agent execution on AKS with Kata v2 pod sandboxing, lower memory overhead, and faster guest startup in part I of the Agents on AKS series."
 authors: [flora-taagen, ally-ford, amanda-wang, shashank-barsin]
 tags: [agent, ai, security, performance, azure-linux]
-draft: true
 ---
 AI agents are moving beyond answering questions to carrying out tasks: investigating service failures, reconciling records, analyzing data, and modifying code. As developers connect models to tools and code execution, the infrastructure must support more than inference. It must provide an execution environment with the isolation, lifecycle management, and access controls your organization requires.
 
