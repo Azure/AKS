@@ -7,7 +7,7 @@ tags: [agent, extensions, security]
 draft: true
 ---
 
-An agent needs an isolated place to run code, but your service also has to get that environment ready for each task. When a task pauses, restoring its saved process state helps you avoid repeating initialization.
+An agent needs an isolated place to run code, but your service also has to get that environment ready for each task. Restoring its saved process state helps you avoid repeating initialization.
 
 This is Part II of **Agents on AKS**, a series on the infrastructure and tooling for running agents on Azure Kubernetes Service (AKS).
 
@@ -23,7 +23,7 @@ The hosted coding agent from [Part I](https://blog.aks.azure.com/2026/11/30/kata
 
 The Agent Sandbox cluster extension builds on the open-source Kubernetes [agent-sandbox project](https://github.com/kubernetes-sigs/agent-sandbox). Define a `Sandbox` with your image, runtime, and resources, and its controller manages the backing pod. The runtime provides isolation.
 
-The Pod snapshot cluster extension captures supported pod state so a replacement pod can resume its processes. Your application still decides when to capture state, shut down idle workloads, and resume work. Kata v2 snapshots use Azure Blob Storage, while ACI uses runtime-managed storage.
+The Pod snapshot cluster extension captures supported pod state so a replacement pod can resume its processes. Your application still decides when to capture state, shut down idle workloads, and resume work. Kata v2 snapshots use Azure Blob Storage, while ACI provisions and manages the snapshot storage account. 
 
 Both extensions are in public preview. Evaluate them with test workloads, not production workloads, and review the runtime-specific requirements before provisioning resources.
 
@@ -77,9 +77,9 @@ When a session claims a Sandbox, the controller creates a replacement for the po
 
 Warm pools are optional and work without the Pod snapshot cluster extension. They prepare environments for new sessions, and those running environments still consume compute. To configure a template, pool, and claim, follow the warm-pool walkthrough for [Pod sandboxing with Kata v2](https://learn.microsoft.com/azure/aks/agent-sandbox-cluster-extension?pivots=sandbox-kata#configure-a-warm-pool) or [Serverless sandboxes in Azure Container Instances](https://learn.microsoft.com/azure/aks/agent-sandbox-cluster-extension?pivots=sandbox-aci#configure-a-warm-pool-1).
 
-## Capture processor state with the Pod snapshot cluster extension
+## Capture process state with the Pod snapshot cluster extension
 
-A running agent process might hold initialized tools, task progress, or session context in memory. The Pod snapshot cluster extension captures supported runtime state so those processes can resume later.
+A running agent process might hold initialized tools, task progress, or session context in memory. The Pod snapshot cluster extension captures supported runtime state and/or session context in memory so those processes can resume later.
 
 After configuring snapshot storage and a policy, request a capture of the Sandbox's Ready backing pod with a `PodSnapshotManualTrigger` resource:
 
