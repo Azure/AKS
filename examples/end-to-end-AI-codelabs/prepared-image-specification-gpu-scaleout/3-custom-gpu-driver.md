@@ -13,11 +13,9 @@ driver survives a `--gpu-driver None` pool.
 > uses `--gpu-driver None`, for which the
 > [AKS-managed GPU nodes doc](https://learn.microsoft.com/azure/aks/aks-managed-gpu-nodes)
 > states that *Microsoft doesn't support or manage the NVIDIA drivers or any other
-> GPU components on these nodes.* The baked driver surviving the node bootstrap
-> relies on internal provisioning behavior that **can change between releases** —
-> it worked on the node images we tested, but treat it as best-effort, not a
-> guarantee. You are responsible for driver compatibility across node-image and
-> Kubernetes upgrades (see
+> GPU components on these nodes.* It worked on the node images we tested, but treat
+> it as best-effort, not a guarantee. You are responsible for driver compatibility
+> across node-image and Kubernetes upgrades (see
 > [What a Kubernetes upgrade does](#what-a-kubernetes-upgrade-does)).
 
 Complete the [shared one-time setup](README.md#one-time-setup) first.
