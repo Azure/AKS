@@ -291,6 +291,8 @@ AKSAudit
 | where TimeGenerated > ago(1h)
 | extend Code = toint(ResponseStatus.code)
 | summarize Requests = count(), Throttled = countif(Code == 429) by UserAgent, Verb
+// To find the clients receiving the most 429s, rerun with
+// the final line replaced by: | top 10 by Throttled desc
 | top 10 by Requests desc
 ```
 
