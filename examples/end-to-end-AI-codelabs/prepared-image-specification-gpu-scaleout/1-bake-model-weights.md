@@ -1,7 +1,7 @@
 # Example 1: Bake model weights into the node image
 
 **Goal:** Bake a 15 GB model checkpoint into the node image so every node has the
-weights on local disk at boot — **no Hugging Face download at scale-out** and a
+weights on local disk at boot — no Hugging Face download at scale-out and a
 pinned, reproducible copy. **Time:** ~50 min (mostly the one-time bake).
 
 Complete the [shared one-time setup](README.md#one-time-setup) first.
@@ -12,12 +12,12 @@ A GPU node has more than one disk, and they differ in size and role:
 
 | Device | Role |
 |---|---|
-| OS disk on the **CacheDisk** | default ephemeral/managed OS disk (cache is only ~322 GB on this SKU) |
-| Local **NVMe** | `Standard_NC40ads_H100_v5` ships ~3.5 TB of it |
+| OS disk on the CacheDisk | default ephemeral/managed OS disk (cache is only ~322 GB on this SKU) |
+| Local NVMe | `Standard_NC40ads_H100_v5` ships ~3.5 TB of it |
 
 **Placing the OS disk on NVMe is about *capacity*, not speed.** The ~322 GB cache
 disk is too small for a large OS disk plus 15 GB of weights, so you size the OS
-disk past the cache to force NVMe placement. It does **not** make the first read
+disk past the cache to force NVMe placement. It does not make the first read
 fast: regardless of device, files baked into a prepared image are *fetched from
 storage the first time they're read*, so expect a slow initial load on every fresh
 node (quantified in [§5](#5-serve-the-baked-model-no-model-download)). Once a node
@@ -33,10 +33,10 @@ the prepared VHD on every boot (that's exactly what you want here — the baked
 weights reappear on each node), but anything written at runtime is lost on
 reimage/deallocate. For read-only baked weights this is ideal.
 
-> This differs from some earlier GPU SKUs (e.g. `NC24ads_A100_v4`) that do **not**
+> This differs from some earlier GPU SKUs (e.g. `NC24ads_A100_v4`) that do not
 > advertise `NvmeDisk`. On those, a large Ephemeral OS disk is rejected and you
 > must mount the NVMe (`/dev/nvme0n1`) explicitly in a boot-time script. Check
-> your SKU's placements **and its cache size** before choosing the OS-disk size:
+> your SKU's placements and its cache size before choosing the OS-disk size:
 >
 > ```bash
 > az vm list-skus -l $LOC --subscription $SUB --size $GPU_SKU \
@@ -54,20 +54,20 @@ reimage/deallocate. For read-only baked weights this is ideal.
 `NodeImageBuildTime` and downloads the weights into `/opt/models/qwen`. Things it
 gets right that commonly break a bake:
 
-- The node image ships `python3` but **not** the `venv` module, so it installs
+- The node image ships `python3` but not the `venv` module, so it installs
   `python3-venv` first (otherwise `python3 -m venv` fails with
   `ensurepip is not available` and the bake fast-fails in ~2 min).
-- Ubuntu 24.04 is **PEP-668** managed, so it installs into a **venv** rather than
+- Ubuntu 24.04 is PEP-668 managed, so it installs into a venv rather than
   `pip install` into the system Python.
 - `huggingface_hub` 1.x dropped the `[cli]` extra and the `huggingface-cli`
-  command, so it uses the current **`hf download`** CLI — with **no trailing
+  command, so it uses the current `hf download` CLI — with **no trailing
   positional arguments** (those are treated as filenames).
-- **Reproducible + lean:** it pins `huggingface_hub` and the model **revision**
+- **Reproducible + lean:** it pins `huggingface_hub` and the model revision
   (`--revision`) so repeat bakes are identical, and deletes the build-only venv +
   apt metadata at the end so they don't bloat the prepared VHD.
 
 > **Prerequisites for the bake:** the build VM needs outbound HTTPS to
-> `huggingface.co`. This example uses a **public** model
+> `huggingface.co`. This example uses a public model
 > (`Qwen/Qwen2.5-7B-Instruct`) and is intentionally credential-free. Hugging Face
 > rate-limiting can fail a bake late (after ~35 min of work), so pin a specific
 > model revision for repeatable results.
@@ -95,7 +95,7 @@ az aks prepared-image-specification create \
 
 (The vLLM image is cached too, so this node can also *serve* the baked model.)
 
-Grant the cluster identity **Reader** on `model-prepared-image-specification` (see
+Grant the cluster identity Reader on `model-prepared-image-specification` (see
 [the grant](README.md#the-pis-read-permission-grant)).
 
 ## 3. Attach a GPU pool with an NVMe-sized Ephemeral OS disk
@@ -116,7 +116,7 @@ az aks nodepool add -g $RG --cluster-name $CLUSTER --subscription $SUB \
   --prepared-image-specification-id "$PIS_VER_ID"
 ```
 
-The bake takes ~35–40 min (the 15 GB download dominates). In this run: **~38 min**.
+The bake takes ~35–40 min (the 15 GB download dominates). In this run: ~38 min.
 
 **Checkpoint — confirm the OS disk landed on NVMe:**
 
@@ -151,11 +151,11 @@ az vmss run-command invoke -g $MCRG -n "$VMSS" --subscription $SUB \
 | Repeat load on the same node | Fast — once read, the data is local and cached |
 
 > **Before you commit to this approach, know the trade-off.** Baking weights does
-> **not** make the model *load* faster. Files baked into a prepared image are
+> not make the model *load* faster. Files baked into a prepared image are
 > fetched from storage the first time they're read, so the first model load on each
 > new node is **slow** — in our runs ~15 minutes for this 15 GB checkpoint (see
-> [Measured results](#validation-status)). PIS also does **not** change node
-> `Ready` time. What baking weights buys you is **independence from Hugging Face**
+> [Measured results](#validation-status)). PIS also does not change node
+> `Ready` time. What baking weights buys you is independence from Hugging Face
 > (no egress, no rate-limits, a pinned revision), not latency. If your goal is a
 > fast first token, downloading the weights from co-located storage at pod start is
 > usually faster than baking them — this example shows the honest numbers so you
@@ -215,11 +215,11 @@ Model loading took ~14 GiB memory
 ```
 
 > **Expect a slow first load on each new node.** In our runs the 15 GB checkpoint
-> took **~15 minutes** to load on a freshly provisioned node (637–987 s across
-> nodes), against **~15 s** on a repeat load once the data is local. The slow part
+> took ~15 minutes to load on a freshly provisioned node (637–987 s across
+> nodes), against ~15 s on a repeat load once the data is local. The slow part
 > is the first read hydrating from storage, not the GPU or the NVMe device. If
 > first-load latency matters, compare it against downloading the weights from
-> co-located storage at pod start — in our test that was **~25 s** (see
+> co-located storage at pod start — in our test that was ~25 s (see
 > [Measured results](#validation-status)). (Total time to `/health` also includes
 > vLLM's `torch.compile` and CUDA-graph capture, unrelated to PIS.)
 
@@ -233,7 +233,7 @@ recommends). This hides the hydration behind pod startup rather than eliminating
 it — it doesn't beat a co-located download, but it keeps the serving container from
 blocking on the slow read:
 
-Reuse the **baked vLLM image** (already on the node) with `IfNotPresent` so the
+Reuse the baked vLLM image (already on the node) with `IfNotPresent` so the
 warmup itself adds no registry dependency — don't pull a separate image, which
 would reintroduce exactly the network round-trip this example avoids:
 
@@ -256,7 +256,7 @@ initContainers:
 | First model load takes many minutes | Baked files hydrate from storage on first read (expected) | One-time per node; pre-warm with parallel readers, or download from co-located storage instead |
 | `VMCannotFitEphemeralOSDisk` | SKU doesn't advertise `NvmeDisk`, or size < cache | Use an NVMe-capable SKU, or mount `/dev/nvme0n1` in a boot script instead |
 | `diffDiskSettings` shows `CacheDisk` | OS disk small enough to fit the cache | Increase `--node-osdisk-size` above the cache size to force NVMe placement (capacity, not speed) |
-| On bake failure, where are the logs? | AKS **deallocates** (not deletes) the build VM | Find the build VMSS with `az vmss list -g <MCRG> --query "[?starts_with(name,'pis')].name" -o tsv`, `az vmss start` it, then `run-command` to read `/var/lib/waagent/.../pis-script-0/0/std{out,err}` |
+| On bake failure, where are the logs? | AKS deallocates (not deletes) the build VM | Find the build VMSS with `az vmss list -g <MCRG> --query "[?starts_with(name,'pis')].name" -o tsv`, `az vmss start` it, then `run-command` to read `/var/lib/waagent/.../pis-script-0/0/std{out,err}` |
 
 ## Clean up
 
@@ -274,22 +274,22 @@ kernel `6.8.0-1073-azure`, containerd 2.3.7, with `--enable-managed-gpu=true` +
 `--node-osdisk-type Ephemeral --node-osdisk-size 400` + PIS on one pool:
 
 - PIS `model-prepared-image-specification` baked `Qwen/Qwen2.5-7B-Instruct` (~15 GB,
-  pinned revision) + cached the vLLM image. Bake + node ready: **~38–45 min**.
+  pinned revision) + cached the vLLM image. Bake + node ready: ~38–45 min.
 - Pool `Succeeded` with `managementMode: Managed`; `diffDiskSettings =
-  { option: Local, placement: NvmeDisk }` (OS disk on NVMe, **no mount script**).
-- Node advertised `nvidia.com/gpu: 1` with **no manual device-plugin install**
+  { option: Local, placement: NvmeDisk }` (OS disk on NVMe, no mount script).
+- Node advertised `nvidia.com/gpu: 1` with no manual device-plugin install
   (the managed GPU stack). Node `Ready` time was unchanged by PIS.
 - **Image pull eliminated:** the baked vLLM image was `already present on machine`
-  — container started in **~23 s** vs **~130 s** for a cold pull on a standard
+  — container started in ~23 s vs ~130 s for a cold pull on a standard
   node. This is the unconditional win.
-- **First model load on a fresh node: ~15 minutes** — `Loading weights took
+- First model load on a fresh node: ~15 minutes — `Loading weights took
   899 s` in a clean re-run (637–987 s observed across nodes), ~224 s per shard (avg).
   The baked files hydrate from storage on first read.
-- **Repeat / post-hydration load on the same node: ~15 s** (15 GB re-read at
+- Repeat / post-hydration load on the same node: ~15 s (15 GB re-read at
   ~1 GB/s once local; ~2 s fully warm). The one-time first read is the whole cost.
 - **Comparison — download instead of bake:** on a standard node, vLLM downloaded
-  the same 15 GB from Hugging Face in **~25 s** (`hf_transfer`) and loaded it in
-  **~2 s**. So for *first-load latency*, downloading beat baking here; baking's
+  the same 15 GB from Hugging Face in ~25 s (`hf_transfer`) and loaded it in
+  ~2 s. So for *first-load latency*, downloading beat baking here; baking's
   value is avoiding the Hugging Face dependency and pinning the revision, not
   speed. Results are consistent with the
   [AKS cold-start analysis](https://github.com/Azure/AKS/blob/master/website/blog/2026-10-16-reducing-aks-cold-starts-with-prepared-image-specification/index.md).

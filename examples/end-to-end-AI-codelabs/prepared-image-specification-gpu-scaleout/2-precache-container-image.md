@@ -7,7 +7,7 @@ GPU inference images are big — `vllm/vllm-openai` is ~9.7 GB. On a normal node
 that's a multi-minute pull every time the pool scales out. With PIS the image is
 already in containerd when the node boots.
 
-> Start here if you're new to PIS: this example has **no customization script**,
+> Start here if you're new to PIS: this example has no customization script,
 > just a cached image.
 
 Complete the [shared one-time setup](README.md#one-time-setup) first.
@@ -15,7 +15,7 @@ Complete the [shared one-time setup](README.md#one-time-setup) first.
 ## 1. Create a PIS that caches the image
 
 Container images passed to `--container-images` are pulled with `ctr`, which does
-**not** default to Docker Hub — always fully-qualify with `docker.io/`.
+not default to Docker Hub — always fully-qualify with `docker.io/`.
 
 ```bash
 az aks prepared-image-specification create \
@@ -23,7 +23,7 @@ az aks prepared-image-specification create \
   --container-images docker.io/vllm/vllm-openai:v0.11.0
 ```
 
-Grant the cluster identity **Reader** on the PIS (see
+Grant the cluster identity Reader on the PIS (see
 [the grant](README.md#the-pis-read-permission-grant)).
 
 **Checkpoint:** the version is `Succeeded`:
@@ -53,7 +53,7 @@ az aks nodepool add -g $RG --cluster-name $CLUSTER --subscription $SUB \
 > used, and it lets the examples run in any order.
 
 `--enable-managed-gpu=true` tells AKS to install and manage the full GPU stack —
-driver, **NVIDIA device plugin**, and DCGM metrics exporter — so you don't deploy
+driver, NVIDIA device plugin, and DCGM metrics exporter — so you don't deploy
 a device plugin yourself. The bake takes ~25–40 min (build + node ready).
 
 ## 3. Confirm the node is schedulable
@@ -103,13 +103,13 @@ kubectl describe pod gpu-smoke | grep -iE "Pulled|Pulling|already present"
 Container image "docker.io/vllm/vllm-openai:v0.11.0" already present on machine
 ```
 
-The 9.74 GB image is **already baked into the VHD**, so the pod starts without
+The 9.74 GB image is already baked into the VHD, so the pod starts without
 pulling it — a cold pull of the same image is ~130 s. (Pin a fixed tag rather than
 `:latest` so kubelet uses `IfNotPresent` and skips the registry entirely.)
 
 ## 5. Measure scale-out (the real payoff)
 
-Scale the pool, then **prove zero-pull on the new node specifically** — node
+Scale the pool, then prove zero-pull on the new node specifically — node
 readiness alone doesn't prove it (an uncached node also reaches `Ready` without
 pulling an image nothing scheduled there yet). Pin a pod to the newly added node
 and inspect its image events:
@@ -149,9 +149,9 @@ kubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/gpu-smoke-new --time
 kubectl describe pod gpu-smoke-new | grep -iE "Pulled|Pulling|already present"
 ```
 
-**Checkpoint:** the pod on the **new** node reports
+**Checkpoint:** the pod on the new node reports
 `Container image "...v0.11.0" already present on machine`, so the image came from
-the prepared VHD, not the registry. That skips the **~130 s cold pull** of this
+the prepared VHD, not the registry. That skips the ~130 s cold pull of this
 image. (Node `Ready` time — 438 s in this run — is about the same with or without
 PIS; the provable win is the skipped pull, not faster node readiness.)
 
@@ -159,14 +159,14 @@ PIS; the provable win is the skipped pull, not faster node readiness.)
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `ResourceMissingPermissionError: .../preparedImageSpecifications/read` | Cluster identity has no rights on the PIS | Grant it **Reader** on the PIS resource; wait 1–2 min |
+| `ResourceMissingPermissionError: .../preparedImageSpecifications/read` | Cluster identity has no rights on the PIS | Grant it Reader on the PIS resource; wait 1–2 min |
 | Node `Ready` but pods `Pending` on `nvidia.com/gpu` | Pool not created with `--enable-managed-gpu=true` (no device plugin). Managed GPU is fixed at pool creation — you can't toggle it later | Recreate the pool with the flag (or run the NVIDIA GPU Operator yourself, as in Example 3) |
 | Image still pulls slowly | Image not fully-qualified, so it wasn't cached | Use `docker.io/<repo>` in `--container-images`; make a new version |
 | Pool attach fails `AllocationFailed` | H100 capacity, not quota | Retry, or move to a region/zone with available H100 capacity |
 
 ## Clean up
 
-This pool was scaled to **2** nodes in step 5 — both H100 nodes bill until the
+This pool was scaled to 2 nodes in step 5 — both H100 nodes bill until the
 pool is deleted. Don't use `--no-wait` here, so you can confirm the (expensive)
 nodes are actually gone before you walk away:
 
@@ -183,15 +183,15 @@ driver 580.159.04 / CUDA 13.0:
 
 - `--enable-managed-gpu=true` + PIS: the pool came up `Succeeded` with
   `managementMode: Managed` / `driverMode: DevicePlugin`, and the node advertised
-  `nvidia.com/gpu: 1` with **no device plugin installed manually** (plus the
+  `nvidia.com/gpu: 1` with no device plugin installed manually (plus the
   `kubernetes.azure.com/dcgm-exporter=enabled` managed-stack label).
 
 - PIS `image-prepared-image-specification` v1 cached the vLLM OpenAI image (9.74 GB). Measured with the
   `:latest` image at validation time; the codelab pins `v0.11.0` for
   reproducibility (image size / cache behavior are tag-independent).
-- Bake + first node ready: **42m44s**.
+- Bake + first node ready: 42m44s.
 - Image present in containerd. With `:latest` (`imagePullPolicy: Always`) the
-  9.74 GB image "pull" was just a manifest check — **574 ms** (cold pull ≈ 130 s);
+  9.74 GB image "pull" was just a manifest check — 574 ms (cold pull ≈ 130 s);
   with the pinned tag kubelet reports `already present on machine` and makes no
   registry call at all.
 - GPU `nvidia-smi` ran in-pod on the H100 NVL (managed device plugin, no manual

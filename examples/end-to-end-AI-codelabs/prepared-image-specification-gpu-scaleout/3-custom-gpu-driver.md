@@ -1,7 +1,7 @@
 # Example 3: Bake a pinned custom GPU driver
 
 **Goal:** Bake a specific NVIDIA driver version into the node image, have it
-**survive the AKS node bootstrap**, and run GPU pods on it. **Time:** ~45 min.
+survive the AKS node bootstrap, and run GPU pods on it. **Time:** ~45 min.
 
 AKS installs and manages a GPU driver for you (the default, and the simplest
 choice). But if you need an *exact* driver version baked into the image — for
@@ -27,21 +27,21 @@ Complete the [shared one-time setup](README.md#one-time-setup) first.
 > AKS patches node images frequently, so a cluster you create today will very
 > likely run a *newer* kernel than the `6.8.0-1073-azure` this example was pinned
 > to — and there is no supported way to pin the exact node-image kernel. The
-> pinned `595.91.07` is **not guaranteed to build** on a different kernel. **Stop
+> pinned `595.91.07` is not guaranteed to build on a different kernel. **Stop
 > and check first:**
 >
 > ```bash
 > kubectl get nodes -o wide   # look at the KERNEL-VERSION column
 > ```
 >
-> If it is **not** `6.8.0-1073-azure`, pick a driver that matches *your* kernel
-> and test it on a throwaway VM with that exact kernel **before** baking (the bake
+> If it is not `6.8.0-1073-azure`, pick a driver that matches *your* kernel
+> and test it on a throwaway VM with that exact kernel before baking (the bake
 > is a ~25-minute feedback loop). The rest of this example still applies, but you
-> must update **`DRIVER_VERSION`, its download URL, and `DRIVER_SHA256` together**
+> must update `DRIVER_VERSION`, its download URL, and `DRIVER_SHA256` together
 > in the script — it verifies the checksum under `set -e`, so a stale
 > `DRIVER_SHA256` aborts the bake before the new driver installs.
 
-Why `595.91.07` and not older branches: `570.x` / `580.95` **fail to compile** on
+Why `595.91.07` and not older branches: `570.x` / `580.95` fail to compile on
 `6.8.0-1073-azure` — the Azure kernel backported a 4-argument `pci_resize_resource`
 and those drivers' conftests only know the 3-arg form (`nv-pci.c: too few
 arguments to function 'pci_resize_resource'`). `595.91.07` builds and supports
@@ -59,7 +59,7 @@ H100 (Hopper).
 ## 1. The customization script
 
 [`scripts/customize-driver.sh`](scripts/customize-driver.sh) installs `595.91.07`
-via the `.run --dkms` installer into the **standard root**, and adds a
+via the `.run --dkms` installer into the standard root, and adds a
 `modules-load.d` entry so the modules reload after a reboot.
 
 ## 2. Create the PIS and attach a `--gpu-driver None` pool
@@ -74,7 +74,7 @@ az aks prepared-image-specification create \
   --customization-scripts @driver-scripts.json
 ```
 
-Grant the cluster identity **Reader** on `driver-prepared-image-specification` (see
+Grant the cluster identity Reader on `driver-prepared-image-specification` (see
 [the grant](README.md#the-pis-read-permission-grant)).
 
 ```bash
@@ -89,7 +89,7 @@ az aks nodepool add -g $RG --cluster-name $CLUSTER --subscription $SUB \
   --prepared-image-specification-id "$PIS_VER_ID"
 ```
 
-The bake took **~27 min** in this run (driver only, no model/image).
+The bake took ~27 min in this run (driver only, no model/image).
 
 ## 3. Verify the baked driver survived the bootstrap
 
@@ -116,12 +116,12 @@ driver survived.
 
 ## 4. Make the node schedulable with the GPU Operator (`driver.enabled=false`)
 
-A `--gpu-driver None` node has your driver but **no** container toolkit, device
+A `--gpu-driver None` node has your driver but no container toolkit, device
 plugin, or containerd nvidia runtime. The supported way to supply those *without*
 installing a second driver is the **NVIDIA GPU Operator with
 `driver.enabled=false`** — it uses your baked host driver.
 
-The GPU Operator must stay off any **managed** GPU pool (Examples 1–2) in the same
+The GPU Operator must stay off any managed GPU pool (Examples 1–2) in the same
 cluster — otherwise its device plugin/toolkit collide with AKS's managed GPU
 stack. Examples 1–2 already set `nvidia.com/gpu.deploy.operands=false` on their
 pools at creation, so the Operator skips them automatically. The loop below is a
@@ -142,7 +142,7 @@ helm install gpu-operator nvidia/gpu-operator -n gpu-operator --create-namespace
   --wait --timeout 15m
 ```
 
-> The loop only covers pools that **exist now**. If you create a managed pool
+> The loop only covers pools that exist now. If you create a managed pool
 > *after* installing the Operator, label it then too (Examples 1–2 do this at pool
 > creation), so the Operator never lands on a managed node.
 
@@ -185,20 +185,20 @@ kubectl logs gpu-custom | grep -E "Driver Version|H100"
 |   0  NVIDIA H100 NVL ...
 ```
 
-The pod runs on your pinned **595.91.07** — not AKS's managed driver. (The CUDA
+The pod runs on your pinned 595.91.07 — not AKS's managed driver. (The CUDA
 version `nvidia-smi` prints is the *driver's* maximum supported CUDA, not the
 toolkit in the container — so it can differ from the managed-driver node in
 Example 2, which is expected.)
 
 > **Note:** Older containerd versions needed a manual `/etc/containerd/conf.d`
 > import for the Operator's nvidia runtime. On the node image used here (containerd
-> **2.3.7** + current toolkit) it wasn't needed — the `nvidia-cuda-validator`
+> 2.3.7 + current toolkit) it wasn't needed — the `nvidia-cuda-validator`
 > completed without any containerd edit.
 
 ## What a Kubernetes upgrade does
 
-A Kubernetes (or node-image) upgrade **rebuilds the prepared image** and
-**re-runs your customization script on the new node image** — AKS spins up a fresh
+A Kubernetes (or node-image) upgrade rebuilds the prepared image and
+re-runs your customization script on the new node image — AKS spins up a fresh
 PIS build VM during the upgrade and bakes the driver again (we watched this: a
 `pis…` build VMSS appeared for ~20 min mid-upgrade, then tore down). Two
 consequences follow:
@@ -214,7 +214,7 @@ consequences follow:
   it (the same `pci_resize_resource` wall that blocks `570.x`/`580.95` on
   `6.8.0-1073-azure`), the re-bake fails — and the pool upgrade fails with it.
 
-**Before you upgrade:** bake and validate a **new PIS version** of the driver
+**Before you upgrade:** bake and validate a new PIS version of the driver
 against the target node image's kernel first (create a throwaway pool on the target
 Kubernetes version and confirm the driver builds), then upgrade. Don't assume a
 driver that built on today's kernel will build on tomorrow's.
@@ -224,7 +224,7 @@ driver that built on today's kernel will build on tomorrow's.
 | Symptom | Cause | Fix |
 |---|---|---|
 | Bake fails, `too few arguments to function 'pci_resize_resource'` | Driver branch too old for the kernel | Use `595.91.07`+, or Canonical precompiled `linux-modules-nvidia-*-azure` |
-| After boot, `nvidia-smi` gone / no driver | Baked under `/usr/local/nvidia` or `/opt/gpu`, or VHD carried the marker | Install into the **standard root**; verify `dkms-marker` is absent |
+| After boot, `nvidia-smi` gone / no driver | Baked under `/usr/local/nvidia` or `/opt/gpu`, or VHD carried the marker | Install into the standard root; verify `dkms-marker` is absent |
 | Pod `no runtime for "nvidia"` | Operator runtime drop-in not imported (older containerd) | Add `imports = ["/etc/containerd/conf.d/*.toml"]` to `config.toml`, reconcile `version`, restart containerd |
 | Operator installs its own driver | `driver.enabled` left true | Set `--set driver.enabled=false` so it uses your host driver |
 
@@ -239,7 +239,7 @@ az aks nodepool delete -g $RG --cluster-name $CLUSTER -n driverpool --subscripti
 az aks prepared-image-specification delete -g $RG --name driver-prepared-image-specification --subscription $SUB --yes
 ```
 
-> **If you're keeping Examples 1–2's pools** (not deleting the whole RG), also
+> If you're keeping Examples 1–2's pools (not deleting the whole RG), also
 > remove the `nvidia.com/gpu.deploy.operands=false` label you set on them, e.g.
 > `kubectl label node -l agentpool=imgpool nvidia.com/gpu.deploy.operands-`
 > (the `key-` suffix deletes a single label reliably; `az aks nodepool update
@@ -257,13 +257,13 @@ Validated on `Standard_NC40ads_H100_v5` (H100 NVL 94 GB), `westeurope` zone 3,
 AKS 1.35.6, kernel `6.8.0-1073-azure`, containerd 2.3.7:
 
 - PIS `driver-prepared-image-specification` baked NVIDIA `595.91.07` (`.run --dkms`, standard root).
-- Bake + node ready: **26m56s**.
+- Bake + node ready: 26m56s.
 - On the `--gpu-driver None` node the baked driver survived the bootstrap:
   `nvidia-smi` → H100 NVL `595.91.07`, DKMS `installed`.
 - GPU Operator `driver.enabled=false` made the node schedulable; a GPU pod ran
-  `nvidia-smi` reporting **Driver Version 595.91.07 / CUDA 13.2**.
+  `nvidia-smi` reporting Driver Version 595.91.07 / CUDA 13.2.
 - No `/etc/containerd/conf.d` import fix was required on this toolkit/containerd.
-- **Upgrade re-bake confirmed** (separate run, eastus): upgrading the pool
+- Upgrade re-bake confirmed (separate run, eastus): upgrading the pool
   `1.36.5 → 1.37.1` re-ran the PIS bake — a `pis…` build VM appeared for ~20 min
   mid-upgrade, then tore down. The hop kept the same node image/kernel
   (`…202611.13.0` / `6.8.0-1073-azure`), so `595.91.07` recompiled and the driver
