@@ -1,8 +1,8 @@
 # Faster GPU scale-out with Prepared Image Specification (PIS)
 
 Bake the slow parts of a GPU node — the container image, the model weights, and
-even a pinned GPU driver — into the node image **once** with Prepared Image
-Specification (PIS), so every subsequent GPU node boots ready instead of
+even a pinned GPU driver — into the node image **once** with the Azure Kubernetes
+Service (AKS) Prepared Image Specification (PIS), so every subsequent GPU node boots ready instead of
 downloading gigabytes at scale-out.
 
 Where the other GPU codelabs in this folder provision nodes and install drivers
@@ -31,7 +31,7 @@ flowchart LR
 | # | Example | What you bake | Why it matters |
 |---|---|---|---|
 | 1 | [Bake model weights](1-bake-model-weights.md) | A 15 GB Qwen2.5-7B checkpoint onto the node's local **NVMe** | No Hugging Face download at scale-out; pinned, reproducible weights (note: the first load still hydrates from storage slowly) |
-| 2 | [Pre-cache a container image](2-precache-container-image.md) | The `vllm/vllm-openai` inference image | No registry pull at scale-out. On a Managed OS disk, that's often the largest startup step you control |
+| 2 | [Pre-cache a container image](2-precache-container-image.md) | The `vllm/vllm-openai` inference image | No registry pull at scale-out. On a managed OS disk, that's often the largest startup step you control |
 | 3 | [Bake a custom GPU driver](3-custom-gpu-driver.md) | A pinned NVIDIA `595.91.07` driver | Pin an exact driver version that survives the AKS node bootstrap |
 
 Each example is **independent once you've done the shared
@@ -82,7 +82,8 @@ After these examples you'll be able to:
   subscription (see [the shared setup](#one-time-setup)). (The managed GPU stack
   used in Examples 1–2 is GA — no feature flag needed.)
 - **H100 quota *and* capacity** in your target region.
-- `kubectl` and, for Example 3, Helm 3.
+- `kubectl` and `jq` (Examples 1 and 3 build the customization-scripts payload
+  with `jq`); and, for Example 3, Helm 3.
 
 ## One-time setup
 
@@ -183,7 +184,7 @@ az group delete -n $RG --subscription $SUB --yes --no-wait
 
 Every command and number in these examples was executed end-to-end on
 `Standard_NC40ads_H100_v5` (1× H100 NVL 94 GB) in `westeurope` zone 3, AKS
-Kubernetes 1.35.6, node image `AKSUbuntu-2404gen2containerd` /
+Kubernetes 1.35.6 (Example 3 also validates a 1.36.5 → 1.37.1 upgrade), node image `AKSUbuntu-2404gen2containerd` /
 kernel `6.8.0-1073-azure` / containerd 2.3.7, `aks-preview` with the PIS command
 group. See each example's own **Validation status** section for its measured
 timings.

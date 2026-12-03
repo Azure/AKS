@@ -280,10 +280,10 @@ kernel `6.8.0-1073-azure`, containerd 2.3.7, with `--enable-managed-gpu=true` +
 - Node advertised `nvidia.com/gpu: 1` with **no manual device-plugin install**
   (the managed GPU stack). Node `Ready` time was unchanged by PIS.
 - **Image pull eliminated:** the baked vLLM image was `already present on machine`
-  — container started in **~23 s** vs **~113 s** for a cold pull on a standard
+  — container started in **~23 s** vs **~130 s** for a cold pull on a standard
   node. This is the unconditional win.
 - **First model load on a fresh node: ~15 minutes** — `Loading weights took
-  899 s` in a clean re-run (637–987 s observed across nodes), ~224 s per shard.
+  899 s` in a clean re-run (637–987 s observed across nodes), ~224 s per shard (avg).
   The baked files hydrate from storage on first read.
 - **Repeat / post-hydration load on the same node: ~15 s** (15 GB re-read at
   ~1 GB/s once local; ~2 s fully warm). The one-time first read is the whole cost.
