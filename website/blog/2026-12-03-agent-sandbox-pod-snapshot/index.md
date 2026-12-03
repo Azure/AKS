@@ -2,7 +2,7 @@
 title: "Run agents on AKS with Agent Sandbox cluster extension and Pod snapshot cluster extension (part II)"
 date: 2026-12-03
 description: "Run AI agents on AKS with the Agent Sandbox cluster extension and Pod snapshot cluster extension, using Kata v2 or ACI serverless to start and resume tasks."
-authors: [amanda-wang]
+authors: [amanda-wang, matt-boersma, alima-azamat]
 tags: [agent, extensions, security]
 draft: true
 ---
@@ -17,9 +17,9 @@ In [Part I](https://blog.aks.azure.com/2026/11/30/kata-v2), we covered how Kata 
 
 ## Manage agent execution environments
 
-![Agent Sandbox cluster extension manages execution environments through Kubernetes. Choose Kata v2 on AKS nodes with Azure Blob snapshot storage, or ACI serverless execution with runtime-managed snapshot storage. Each extension installation supports one runtime.](./agent-sandbox-pod-snapshot-blog.png)
+![Agent Sandbox cluster extension manages execution environments through Kubernetes. Choose Kata v2 on AKS nodes with Azure Blob snapshot storage, or ACI serverless execution with runtime-managed snapshot storage. Each extension installation supports one runtime.](./extensions-architecture.svg)
 
-The hosted coding agent from [Part I](https://blog.aks.azure.com/2026/11/30/kata-v2) needs an environment to check out code, install dependencies, and run tests. When a task pauses, restoring its captured state avoids repeating that setup.
+The hosted coding agent from [Part I](https://blog.aks.azure.com/2026/11/30/kata-v2) needs an environment to check out code, install dependencies, and run tests. Part I showed how Kata v2 reduces the overhead of creating that isolated environment. Managing its lifecycle and preserving initialized process state are the next steps.
 
 The Agent Sandbox cluster extension builds on the open-source Kubernetes [agent-sandbox project](https://github.com/kubernetes-sigs/agent-sandbox). Define a `Sandbox` with your image, runtime, and resources, and its controller manages the backing pod. The runtime provides isolation.
 
@@ -98,11 +98,17 @@ Replace the placeholders with the name of the Sandbox's backing pod and an exist
 
 Snapshot storage follows your runtime choice. For [Pod sandboxing with Kata v2](https://learn.microsoft.com/azure/aks/pod-snapshot-cluster-extension?pivots=sandbox-kata), the node worker uploads captured state to Azure Blob Storage, using access granted by a broker with workload identity. For [Serverless sandboxes in Azure Container Instances](https://learn.microsoft.com/azure/aks/pod-snapshot-cluster-extension?pivots=sandbox-aci), ACI handles snapshot execution and storage. Follow the walkthrough for your runtime to configure storage, create a policy, and capture state.
 
-Kata VM templates, warm pools, and workload snapshots save time at different stages:
+### What’s ready before a task starts or resumes
+As [Part I explains](https://blog.aks.azure.com/2026/11/30/kata-v2#faster-sandbox-startup-with-kata-v2), Kata v2 can start a new sandbox VM from a preinitialized template. The guest kernel and Kata agent are ready, but your application still initializes. A warm pool keeps initialized environments running so a new session can claim one without waiting for pod startup. A pod snapshot preserves supported process state from an initialized pod so a later restore can resume those processes.
 
+![Three optional shortcuts along a task's lifecycle: Kata v2 starts a sandbox VM from a preinitialized template, Agent Sandbox warmpool keeps a sandbox ready for a new session, and Pod snapshot saves process state to resume an existing task.](./kata-vm-template-agent-sandbox-warmpool-pod-snapshot.svg)
+
+For example, a coding service could use Kata v2 with a preinitialized VM template when starting sandboxes for its warm pool. A new task claims a ready sandbox and runs its tests. If the task then pauses for review, the service can capture its process state and restore it later. None of these techniques requires the other two: the snapshot resumes that task, not a new task from the pool.
+
+<!-- 
 - The [Kata VM template from Part I](https://blog.aks.azure.com/2026/11/30/kata-v2#faster-sandbox-startup-with-kata-v2) prepares the guest kernel and Kata agent. Your application still initializes when a new environment starts.
 - A warm pool keeps initialized environments running for new sessions, so requests don't wait for a new sandbox to start.
-- A workload snapshot preserves supported process state from an initialized pod, so a later restore can resume those processes.
+- A workload snapshot preserves supported process state from an initialized pod, so a later restore can resume those processes. -->
 
 ## Resume work from saved state
 
@@ -151,6 +157,6 @@ Warm pools shortened the wait for claim readiness in this setup. These timings d
 
 ## Next in Agents on AKS
 
-Use the Agent Sandbox cluster extension to manage isolated environments and keep them ready with warm pools. Add the Pod snapshot cluster extension when tasks need to resume from saved process state instead of repeating initialization. Start with a representative test workload and follow the linked walkthroughs for your runtime.
+Use the Agent Sandbox cluster extension to manage isolated environments and keep them ready with warm pools. Add the Pod snapshot cluster extension when tasks need to resume from saved process state instead of repeating initialization. Start with a representative test workload and follow the linked walkthroughs for your runtime. We're actively evolving both cluster extensions and welcome [feedback from early adopters](https://github.com/Azure/AKS/issues). Your experience with the Agent Sandbox cluster extension and Pod snapshot cluster extension previews will help shape future investments in workload isolation, performance, and support for agentic workloads.
 
 At very high rates of sandbox creation and teardown, Kubernetes control-plane overhead can also affect responsiveness. Resource and status updates pass through the API server and are persisted in etcd, so API server request throughput and etcd write latency can become bottlenecks at high churn. In Part III of **Agents on AKS**, we'll explore [Agent Substrate](https://github.com/agent-substrate/substrate/blob/main/docs/concepts/architecture.md), which manages frequent agent activations separately from pod creation using reusable Kubernetes worker pods.
