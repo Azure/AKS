@@ -233,10 +233,15 @@ recommends). This hides the hydration behind pod startup rather than eliminating
 it — it doesn't beat a co-located download, but it keeps the serving container from
 blocking on the slow read:
 
+Reuse the **baked vLLM image** (already on the node) with `IfNotPresent` so the
+warmup itself adds no registry dependency — don't pull a separate image, which
+would reintroduce exactly the network round-trip this example avoids:
+
 ```yaml
 initContainers:
   - name: warm-weights
-    image: busybox
+    image: docker.io/vllm/vllm-openai:v0.11.0   # baked into the image; IfNotPresent = no pull
+    imagePullPolicy: IfNotPresent
     command: ["sh","-c","find /models/qwen -type f | xargs -P 8 -I{} cat {} > /dev/null"]
     volumeMounts: [{ name: models, mountPath: /models, readOnly: true }]
 ```
