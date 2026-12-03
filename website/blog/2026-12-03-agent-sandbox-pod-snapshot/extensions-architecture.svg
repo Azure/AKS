@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1090" viewBox="0 0 1400 1090">
+  <title>Agent execution, sandbox management, and snapshot restore on AKS</title>
+  <desc>Agent apps and orchestrators manage Sandboxes through AKS. Each Sandbox manages a backing Pod. The dotted L-shaped boundary contains the cluster extensions, Kubernetes workload resources, and Kata v2 on AKS nodes. Kata v2 provides Cloud Hypervisor-based isolated execution. ACI-backed Pods are also managed through AKS, but execute on ACI-managed compute outside the AKS worker-node infrastructure. Snapshot storage is shown separately for each runtime. Choose one runtime per extension installation; warm pools are optional.</desc>
+  <metadata>Updated 2026-12-02. Sources: https://learn.microsoft.com/azure/aks/agent-sandbox-cluster-extension ; https://learn.microsoft.com/azure/aks/pod-snapshot-cluster-extension ; https://learn.microsoft.com/azure/container-instances/container-instances-ai-sandboxes-tutorial-save-restore ; https://learn.microsoft.com/azure/architecture/icons/ ; https://openinfra.org/brand/logos/ ; https://github.com/kubernetes-sigs/agent-sandbox/blob/main/site/assets/icons/color_logo.svg . Project logos identify upstream technologies, not Microsoft product branding or project endorsement.</metadata>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#50dcc4"/></marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #f3f6fa; }
+      .title { font-size: 41px; font-weight: 600; }
+      .heading { font-size: 27px; font-weight: 600; }
+      .body { font-size: 22px; fill: #bdcbd7; }
+      .small { font-size: 20px; fill: #bdcbd7; }
+      .optional-label { font-size: 18px; fill: #bdcbd7; }
+      .card { fill: #122333; stroke: #71889b; stroke-width: 1.8; rx: 20; }
+      .flow { fill: none; stroke: #50dcc4; stroke-width: 2.5; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1400" height="1090" fill="#071a27"/>
+  <text x="700" y="85" text-anchor="middle" class="title">Agent execution, sandbox management, and snapshot restore</text>
+
+  <rect x="465" y="115" width="470" height="90" class="card"/>
+  <text x="508" y="153" class="heading">Agent apps and orchestrators</text>
+  <text x="508" y="184" class="body">Request a sandbox or a snapshot</text>
+
+  <g transform="translate(0 -10)">
+  <path d="M145 265 H1255 Q1275 265 1275 285 V655 Q1275 675 1255 675 H655 Q635 675 635 695 V855 Q635 875 615 875 H145 Q125 875 125 855 V285 Q125 265 145 265 Z" fill="#263647" stroke="#71889b" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>
+  <path d="M700 215 V285 H380 V351" class="flow"/>
+  <path d="M700 285 H1020 V351" class="flow"/>
+  <g transform="translate(45 -18)">
+  <image href="data:image/svg+xml;base64,PHN2ZyBpZD0iYWY2YTJjNDItYmQ0OC00ODU3LWE0NzktYWVjZjhiM2RlNGY2IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgdmlld0JveD0iMCAwIDE4IDE4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImI3MGM5Y2YxLWJhYjgtNDdlMC1iYmRiLWNlMWNkNjY0ZDI2OCIgeDE9IjIuOTQiIHkxPSIzLjc0IiB4Mj0iOC42NyIgeTI9IjMuNzQiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNiNzdhZjQiIC8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNzczYWRjIiAvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJiZWI2OTk1My1iZDk2LTQ1MTUtODg0My1hYzEyNTQ2YWY5MzYiIHgxPSI5LjEzIiB5MT0iMy43OSIgeDI9IjE0Ljg1IiB5Mj0iMy43OSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2I3N2FmNCIgLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3NzNhZGMiIC8+PC9saW5lYXJHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9ImEzOWM3NmU4LTU0N2UtNGViNC1iYzI1LWQ4MWMwZjhjZGE2MiIgeDE9IjAuMDEiIHkxPSI5LjEyIiB4Mj0iNS43MyIgeTI9IjkuMTIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNiNzdhZjQiIC8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNzczYWRjIiAvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJmMGEyYTQ5MS0xN2RjLTRiYjgtYmJmYy1lZTU4YTVjZjQ3ZGEiIHgxPSI2LjE4IiB5MT0iOS4wOCIgeDI9IjExLjkiIHkyPSI5LjA4IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjYjc3YWY0IiAvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzc3M2FkYyIgLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iZWZjNmE1NmQtODU4NS00MTdkLTkzMWEtMWRhYzIxMTRjY2QwIiB4MT0iMTIuMzUiIHkxPSI5LjEzIiB4Mj0iMTguMDgiIHkyPSI5LjEzIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjYjc3YWY0IiAvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzc3M2FkYyIgLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iZTM5OWFhOTMtMzQxZi00ZGYyLTljMDItNjAzYjgyYjQ4NGMyIiB4MT0iMi44NyIgeTE9IjE0LjU2IiB4Mj0iOC42IiB5Mj0iMTQuNTYiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNiNzdhZjQiIC8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNzczYWRjIiAvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJhMTUyYmJhMC1iYTJiLTQ4M2EtYjhjMS0wYWU3ZGUzNTU5OTAiIHgxPSI5LjA1IiB5MT0iMTQuNiIgeDI9IjE0Ljc4IiB5Mj0iMTQuNiIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2I3N2FmNCIgLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3NzNhZGMiIC8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHRpdGxlPkljb24tY29tcHV0ZS0yMzwvdGl0bGU+PHBvbHlnb24gcG9pbnRzPSI1LjggMS4yMiAyLjk0IDEuNzUgMi45NCA1LjY1IDUuOCA2LjI2IDguNjcgNS4xMSA4LjY3IDIuMiA1LjggMS4yMiIgZmlsbD0idXJsKCNiNzBjOWNmMS1iYWI4LTQ3ZTAtYmJkYi1jZTFjZDY2NGQyNjgpIiAvPjxwYXRoIGQ9Ik01LjkxLDYuMiw4LjUzLDUuMTRBLjIuMiwwLDAsMCw4LjY1LDVWMi4zNmEuMjEuMjEsMCwwLDAtLjEzLS4xOGwtMi42NS0uOUg1Ljc1bC0yLjYuNDhBLjIuMiwwLDAsMCwzLDEuOTRWNS40N2EuMTkuMTksMCwwLDAsLjE1LjE5bDIuNjMuNTVBLjMyLjMyLDAsMCwwLDUuOTEsNi4yWiIgZmlsbD0ibm9uZSIgLz48cGF0aCBkPSJNMi45NCwxLjc1djMuOWwyLjg5LjYxdi01Wm0xLjIyLDMuNi0uODEtLjE2di0zbC44MS0uMTNabTEuMjYuMjMtLjkzLS4xNVYybC45My0uMTZaIiBmaWxsPSIjMzQxYTZlIiAvPjxwb2x5Z29uIHBvaW50cz0iMTEuOTkgMS4yNyA5LjEzIDEuOCA5LjEzIDUuNyAxMS45OSA2LjMxIDE0Ljg1IDUuMTUgMTQuODUgMi4yNSAxMS45OSAxLjI3IiBmaWxsPSJ1cmwoI2JlYjY5OTUzLWJkOTYtNDUxNS04ODQzLWFjMTI1NDZhZjkzNikiIC8+PHBhdGggZD0iTTkuMTMsMS44VjUuN0wxMiw2LjMxdi01Wm0xLjIxLDMuNi0uODEtLjE2di0zbC44MS0uMTNabTEuMjYuMjMtLjkzLS4xNVYyLjA1bC45My0uMTdaIiBmaWxsPSIjMzQxYTZlIiAvPjxwb2x5Z29uIHBvaW50cz0iMi44NyA2LjYgMC4wMSA3LjEzIDAuMDEgMTEuMDMgMi44NyAxMS42NCA1Ljc0IDEwLjQ5IDUuNzQgNy41OCAyLjg3IDYuNiIgZmlsbD0idXJsKCNhMzljNzZlOC01NDdlLTRlYjQtYmMyNS1kODFjMGY4Y2RhNjIpIiAvPjxwYXRoIGQ9Ik0wLDcuMTNWMTFsMi44OS42MXYtNVptMS4yMSwzLjYxLS44MS0uMTd2LTNsLjgxLS4xNFpNMi40OCwxMWwtLjkzLS4xNVY3LjM4bC45My0uMTZaIiBmaWxsPSIjMzQxYTZlIiAvPjxwb2x5Z29uIHBvaW50cz0iOS4wNCA2LjU2IDYuMTggNy4wOSA2LjE4IDEwLjk5IDkuMDQgMTEuNjEgMTEuOSAxMC40NSAxMS45IDcuNTQgOS4wNCA2LjU2IiBmaWxsPSJ1cmwoI2YwYTJhNDkxLTE3ZGMtNGJiOC1iYmZjLWVlNThhNWNmNDdkYSkiIC8+PHBhdGggZD0iTTYuMTgsNy4wOVYxMWwyLjg4LjYxdi01Wk03LjM5LDEwLjdsLS44MS0uMTd2LTNsLjgxLS4xNFptMS4yNi4yMi0uOTMtLjE1VjcuMzRsLjkzLS4xNloiIGZpbGw9IiMzNDFhNmUiIC8+PHBvbHlnb24gcG9pbnRzPSIxNS4yMSA2LjYxIDEyLjM1IDcuMTQgMTIuMzUgMTEuMDQgMTUuMjEgMTEuNjUgMTguMDggMTAuNSAxOC4wOCA3LjU5IDE1LjIxIDYuNjEiIGZpbGw9InVybCgjZWZjNmE1NmQtODU4NS00MTdkLTkzMWEtMWRhYzIxMTRjY2QwKSIgLz48cGF0aCBkPSJNMTIuMzUsNy4xNFYxMWwyLjg5LjYxdi01Wm0xLjIyLDMuNjEtLjgxLS4xN3YtM2wuODEtLjE0Wm0xLjI2LjIyLS45My0uMTVWNy4zOWwuOTMtLjE2WiIgZmlsbD0iIzM0MWE2ZSIgLz48cG9seWdvbiBwb2ludHM9IjUuNzMgMTIuMDQgMi44NyAxMi41NiAyLjg3IDE2LjQ2IDUuNzMgMTcuMDggOC42IDE1LjkyIDguNiAxMy4wMiA1LjczIDEyLjA0IiBmaWxsPSJ1cmwoI2UzOTlhYTkzLTM0MWYtNGRmMi05YzAyLTYwM2I4MmI0ODRjMikiIC8+PHBhdGggZD0iTTUuODQsMTcsOC40NSwxNmEuMTguMTgsMCwwLDAsLjEyLS4xOHYtMi42QS4yLjIsMCwwLDAsOC40NCwxM0w1LjgsMTIuMWEuMTcuMTcsMCwwLDAtLjEyLDBsLTIuNi40N2EuMTkuMTksMCwwLDAtLjE2LjE5djMuNTRhLjE5LjE5LDAsMCwwLC4xNS4xOUw1LjcsMTdBLjIzLjIzLDAsMCwwLDUuODQsMTdaIiBmaWxsPSJub25lIiAvPjxwYXRoIGQ9Ik0yLjg3LDEyLjU2djMuOWwyLjg5LjYyVjEyWm0xLjIyLDMuNjFMMy4yOCwxNlYxM2wuODEtLjE0Wm0xLjI2LjIzLS45My0uMTVWMTIuODFsLjkzLS4xNloiIGZpbGw9IiMzNDFhNmUiIC8+PHBvbHlnb24gcG9pbnRzPSIxMS45MSAxMi4wOCA5LjA1IDEyLjYxIDkuMDUgMTYuNTEgMTEuOTEgMTcuMTIgMTQuNzggMTUuOTcgMTQuNzggMTMuMDYgMTEuOTEgMTIuMDgiIGZpbGw9InVybCgjYTE1MmJiYTAtYmEyYi00ODNhLWI4YzEtMGFlN2RlMzU1OTkwKSIgLz48cGF0aCBkPSJNOS4wNSwxMi42MXYzLjlsMi44OS42MXYtNVptMS4yMiwzLjYxLS44MS0uMTd2LTNsLjgxLS4xNFptMS4yNi4yMi0uOTMtLjE1VjEyLjg2bC45My0uMTZaIiBmaWxsPSIjMzQxYTZlIiAvPjwvc3ZnPg==" x="100" y="303" width="42" height="42"/>
+  <text x="160" y="334" class="heading">AKS cluster</text>
+  </g>
+
+  <rect x="145" y="355" width="470" height="120" class="card"/>
+  <text x="246" y="390" class="heading">Agent Sandbox</text>
+  <text x="246" y="421" class="heading">cluster extension</text>
+  <text x="246" y="454" class="body">Lifecycle and warm pools</text>
+  <rect x="785" y="355" width="470" height="120" class="card"/>
+  <text x="886" y="390" class="heading">Pod snapshot</text>
+  <text x="886" y="421" class="heading">cluster extension</text>
+  <text x="886" y="454" class="body">Workload snapshots</text>
+
+  <path d="M380 475 V575" class="flow"/>
+  <text x="404" y="532" class="small">Create and manage</text>
+  <path d="M1020 475 V575" class="flow"/>
+  <text x="1044" y="532" class="small">Snapshot / restore</text>
+  <rect x="145" y="575" width="1110" height="80" rx="12" fill="#344b5d"/>
+  <text x="700" y="624" text-anchor="middle" class="heading">Sandbox pods</text>
+
+  <path d="M380 655 V755" class="flow"/>
+  <text x="404" y="712" class="small">AKS nodes</text>
+  <path d="M1020 655 V755" class="flow"/>
+
+  <g transform="translate(0 10)">
+  <rect x="145" y="745" width="470" height="100" class="card"/>
+  <text x="246" y="775" class="heading">Kata v2</text>
+  <text x="246" y="805" class="body">Cloud Hypervisor-based</text>
+  <text x="246" y="831" class="body">isolated execution</text>
+  <g transform="translate(-80 0)">
+  <rect x="865" y="745" width="470" height="100" class="card"/>
+  <image href="data:image/svg+xml;base64,PHN2ZyBpZD0iYmViNDQwZjUtZDAxNy00ZGRhLTk4OWEtZGRkNDI1ZmNlMDJlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgdmlld0JveD0iMCAwIDE4IDE4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImY3NTQzOTA0LTRhODktNDM1ZS05NmNkLTExNTIxYzgyOWZhYSIgeDE9IjkiIHkxPSIxMS45NSIgeDI9IjkiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwMDc4ZDQiIC8+PHN0b3Agb2Zmc2V0PSIwLjE2IiBzdG9wLWNvbG9yPSIjMTM4MGRhIiAvPjxzdG9wIG9mZnNldD0iMC41MyIgc3RvcC1jb2xvcj0iIzNjOTFlNSIgLz48c3RvcCBvZmZzZXQ9IjAuODIiIHN0b3AtY29sb3I9IiM1NTljZWMiIC8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNWVhMGVmIiAvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjx0aXRsZT5JY29uLWNvbnRhaW5lcnMtMTA0PC90aXRsZT48cGF0aCBkPSJNMTcuNDMsOC4yMWEzLjc4LDMuNzgsMCwwLDAtMy4yOS0zLjY0QTQuNzcsNC43NywwLDAsMCw5LjIyLDAsNC45MSw0LjkxLDAsMCwwLDQuNTQsMy4xOWE0LjUyLDQuNTIsMCwwLDAtNCw0LjM1QTQuNiw0LjYsMCwwLDAsNS4zMiwxMmwuNDIsMGg3LjY4bC4yMSwwQTMuODQsMy44NCwwLDAsMCwxNy40Myw4LjIxWiIgZmlsbD0idXJsKCNmNzU0MzkwNC00YTg5LTQzNWUtOTZjZC0xMTUyMWM4MjlmYWEpIiAvPjxwYXRoIGQ9Ik02LjM2LDYuNDYsOSwzLjg3YS4zLjMsMCwwLDEsLjQzLDBMMTIsNi40NmEuMTMuMTMsMCwwLDEtLjEuMjNIMTAuMjhhLjE1LjE1LDAsMCwwLS4xNC4xNHYzLjI0YS4xMS4xMSwwLDAsMS0uMTEuMTFIOC4yOWEuMTEuMTEsMCwwLDEtLjExLS4xMVY2LjgzYS4xNC4xNCwwLDAsMC0uMTMtLjE0SDYuNDVBLjEzLjEzLDAsMCwxLDYuMzYsNi40NloiIGZpbGw9IiNmMmYyZjIiIC8+PHBhdGggZD0iTTE0LDExLjM3YS4xMy4xMywwLDAsMC0uMDktLjEzTDkuMTYsOS42NUg5VjE4aC4xM2w0LjcxLTEuODhBLjEzLjEzLDAsMCwwLDE0LDE2WiIgZmlsbD0iI2E2N2FmNCIgLz48cGF0aCBkPSJNOSw5LjY4bC00LjUxLjgzYS4xNC4xNCwwLDAsMC0uMTIuMTN2Ni4yM2EuMTUuMTUsMCwwLDAsLjExLjE0TDksMThhLjEzLjEzLDAsMCwwLC4xNi0uMTN2LThBLjE0LjE0LDAsMCwwLDksOS42OFoiIGZpbGw9IiM1NTJmOTkiIC8+PHBvbHlnb24gcG9pbnRzPSI2LjkyIDEwLjkyIDYuOTIgMTYuNzMgOC40OSAxNi45OCA4LjQ5IDEwLjY1IDYuOTIgMTAuOTIiIGZpbGw9IiNiNzdhZjQiIG9wYWNpdHk9IjAuNzUiIC8+PHBvbHlnb24gcG9pbnRzPSI0Ljk4IDExLjI0IDQuOTggMTYuMzIgNi4zNSAxNi42IDYuMzUgMTEuMDEgNC45OCAxMS4yNCIgZmlsbD0iI2I3N2FmNCIgb3BhY2l0eT0iMC43NSIgLz48L3N2Zz4=" x="882" y="768" width="54" height="54"/>
+  <text x="966" y="785" class="heading">ACI serverless</text>
+  <text x="966" y="820" class="body">VM-isolated execution</text>
+  </g>
+  <text x="700" y="801" text-anchor="middle" class="small">OR</text>
+  </g>
+
+  <path d="M380 855 V955" class="flow"/>
+  <text x="404" y="912" class="small">Snapshot storage</text>
+  <path d="M1020 855 V955" class="flow"/>
+  <text x="1044" y="912" class="small">Snapshot storage</text>
+  <g transform="translate(0 5)">
+  <rect x="145" y="950" width="470" height="90" class="card"/>
+  <image href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgdmlld0JveD0iMCAwIDE4IDE4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImE5YzYyMzA3LTFjZDAtNDAwYy05MTFiLTE3ZWM2YTkxMTBjZSIgeDE9IjkiIHkxPSIxNS44MzQiIHgyPSI5IiB5Mj0iNS43ODgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzMmJlZGQiIC8+PHN0b3Agb2Zmc2V0PSIwLjc3NSIgc3RvcC1jb2xvcj0iIzMyZDRmNSIgLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48dGl0bGU+TXNQb3J0YWxGeC5iYXNlLmltYWdlcy03PC90aXRsZT48ZyBpZD0iZjMxZDIxNGUtZjA5ZS00OWUzLWIzZDItN2M1ZDU1NjgyZDA5Ij48Zz48cGF0aCBkPSJNLjUsNS43ODhoMTdhMCwwLDAsMCwxLDAsMHY5LjQ3OGEuNTY4LjU2OCwwLDAsMS0uNTY4LjU2OEgxLjA2OEEuNTY4LjU2OCwwLDAsMSwuNSwxNS4yNjZWNS43ODhBMCwwLDAsMCwxLC41LDUuNzg4WiIgZmlsbD0idXJsKCNhOWM2MjMwNy0xY2QwLTQwMGMtOTExYi0xN2VjNmE5MTEwY2UpIiAvPjxwYXRoIGQ9Ik0xLjA3MSwyLjE2NkgxNi45MjlhLjU2OC41NjgsMCwwLDEsLjU2OC41NjhWNS43ODhhMCwwLDAsMCwxLDAsMEguNWEwLDAsMCwwLDEsMCwwVjIuNzM0QS41NjguNTY4LDAsMCwxLDEuMDcxLDIuMTY2WiIgZmlsbD0iIzAwNzhkNCIgLz48cmVjdCB4PSIyLjMyOCIgeT0iNy4wNDkiIHdpZHRoPSI2LjI4MSIgaGVpZ2h0PSIzLjQwOCIgcng9IjAuMjgzIiBmaWxsPSIjMDA3OGQ0IiAvPjxyZWN0IHg9IjkuMzM2IiB5PSI3LjA0OSIgd2lkdGg9IjYuMjgxIiBoZWlnaHQ9IjMuNDA4IiByeD0iMC4yODMiIGZpbGw9IiNmZmYiIC8+PHJlY3QgeD0iMi4yOTYiIHk9IjExLjEyOCIgd2lkdGg9IjYuMjgxIiBoZWlnaHQ9IjMuNDA4IiByeD0iMC4yODMiIGZpbGw9IiMwMDc4ZDQiIC8+PHJlY3QgeD0iOS4zMDQiIHk9IjExLjEyOCIgd2lkdGg9IjYuMjgxIiBoZWlnaHQ9IjMuNDA4IiByeD0iMC4yODMiIGZpbGw9IiMwMDc4ZDQiIC8+PC9nPjwvZz48L3N2Zz4=" x="162" y="968" width="54" height="54"/>
+  <text x="246" y="988" class="heading">Azure Blob Storage</text>
+  <text x="246" y="1020" class="small">Customer-configured account</text>
+  <rect x="785" y="950" width="470" height="90" class="card"/>
+  <text x="886" y="988" class="heading">ACI-managed storage</text>
+  <text x="886" y="1020" class="small">Service-provisioned account</text>
+  </g>
+  </g>
+
+</svg>
