@@ -58,7 +58,9 @@ After these examples you'll be able to:
   (~25–40 minutes) plus GPU node boot.
 - **Cost:** An H100 node pool is billed while it exists — `Standard_NC40ads_H100_v5`
   is an expensive SKU. **Delete the GPU pool the moment you finish validating an
-  example.** The prepared image is built **per node pool**.
+  example.** The prepared image is built **per node pool**, and the bake runs on a
+  **temporary builder VM of the pool's own SKU** — so it needs **one extra H100 of
+  quota** and is billed for the whole bake.
 
 ## Prerequisites
 
@@ -109,6 +111,10 @@ az feature register --subscription $SUB --namespace Microsoft.ContainerService \
 # wait until "state" == "Registered":
 az feature show --subscription $SUB --namespace Microsoft.ContainerService \
   --name AKSPreparedImageSpecificationPreview --query properties.state -o tsv
+# then refresh the resource provider so the newly-registered feature takes effect
+# (required by the Learn how-to; a first-time PIS subscription can reject later PIS
+# calls without it):
+az provider register --subscription $SUB --namespace Microsoft.ContainerService
 
 # 4. Resource group
 az group create -n $RG -l $LOC --subscription $SUB

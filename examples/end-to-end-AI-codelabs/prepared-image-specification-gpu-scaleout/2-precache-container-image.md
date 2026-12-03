@@ -150,9 +150,10 @@ kubectl describe pod gpu-smoke-new | grep -iE "Pulled|Pulling|already present"
 ```
 
 **Checkpoint:** the pod on the **new** node reports
-`Container image "...v0.11.0" already present on machine` — the image came from
-the prepared VHD, not the registry. In this run the second H100 node reached
-`Ready` in **438 s** and served the GPU pod with **zero image pull**.
+`Container image "...v0.11.0" already present on machine`, so the image came from
+the prepared VHD, not the registry. That skips the **~130 s cold pull** of this
+image. (Node `Ready` time — 438 s in this run — is about the same with or without
+PIS; the provable win is the skipped pull, not faster node readiness.)
 
 ## Troubleshoot
 
@@ -195,7 +196,8 @@ driver 580.159.04 / CUDA 13.0:
   registry call at all.
 - GPU `nvidia-smi` ran in-pod on the H100 NVL (managed device plugin, no manual
   install) and the baked image reported `already present on machine`.
-- Scale-out 1 → 2: second node `Ready` in **438 s**, zero layer pull.
+- Scale-out 1 → 2: second node `Ready` in 438 s (node provisioning, **unchanged by
+  PIS**); the image was already present, so the pod **skipped the ~130 s pull**.
 
 ## Next
 
