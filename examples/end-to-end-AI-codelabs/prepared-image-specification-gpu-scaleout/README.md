@@ -31,7 +31,7 @@ flowchart LR
 | # | Example | What you bake | Why it matters |
 |---|---|---|---|
 | 1 | [Bake model weights](1-bake-model-weights.md) | A 15 GB Qwen2.5-7B checkpoint onto the node's local **NVMe** | No Hugging Face download at scale-out; pinned, reproducible weights (note: the first load still hydrates from storage slowly) |
-| 2 | [Pre-cache a container image](2-precache-container-image.md) | The `vllm/vllm-openai` inference image | No image pull at scale-out — the slowest part of GPU pod startup |
+| 2 | [Pre-cache a container image](2-precache-container-image.md) | The `vllm/vllm-openai` inference image | No registry pull at scale-out. On a Managed OS disk, that's often the largest startup step you control |
 | 3 | [Bake a custom GPU driver](3-custom-gpu-driver.md) | A pinned NVIDIA `595.91.07` driver | Pin an exact driver version that survives the AKS node bootstrap |
 
 Each example is **independent once you've done the shared
@@ -55,12 +55,15 @@ After these examples you'll be able to:
 ## Time and cost
 
 - **Time:** 45–60 minutes per example, most of it the one-time image bake
-  (~25–40 minutes) plus GPU node boot.
+  (~25–45 minutes in our runs) plus GPU node boot.
 - **Cost:** An H100 node pool is billed while it exists — `Standard_NC40ads_H100_v5`
   is an expensive SKU. **Delete the GPU pool the moment you finish validating an
   example.** The prepared image is built **per node pool**, and the bake runs on a
   **temporary builder VM of the pool's own SKU** — so it needs **one extra H100 of
   quota** and is billed for the whole bake.
+- **Autoscaling:** while a PIS-backed pool is being created, the cluster autoscaler
+  may hold off scaling other pools until the bake finishes. Run this codelab in a
+  cluster without autoscaled production workloads.
 
 ## Prerequisites
 
@@ -70,7 +73,9 @@ After these examples you'll be able to:
   User Access Administrator / Role Based Access Control Administrator at that
   scope) — the Reader grant below needs `Microsoft.Authorization/roleAssignments/write`,
   which plain Contributor lacks. If you can't grant roles yourself, have an
-  administrator run the grant step.
+  administrator run the grant step — or create the PIS in the cluster's **node
+  resource group** (`MC_…`), where the cluster identity already has read access, so
+  the explicit Reader grant isn't needed.
 - An AKS cluster on a supported Kubernetes version (validated on **1.35.6**).
 - Azure CLI **≥ 2.85.0** and the **`aks-preview`** extension **≥ 21.0.0b5**.
 - The **`AKSPreparedImageSpecificationPreview`** feature flag registered in your
