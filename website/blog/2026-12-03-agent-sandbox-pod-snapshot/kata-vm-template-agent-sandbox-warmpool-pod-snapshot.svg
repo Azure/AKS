@@ -28,7 +28,7 @@
   <g class="label" text-anchor="middle">
     <text x="115" y="205">Start the sandbox VM</text>
     <text x="400" y="205">Accept a new task</text>
-    <text x="680" y="205">Run the task</text>
+    <text x="680" y="205">Pause and resume work</text>
   </g>
 
   <g fill="none" stroke-width="2" stroke-dasharray="4 4">
