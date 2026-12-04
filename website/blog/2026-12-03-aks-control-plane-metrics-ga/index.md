@@ -20,7 +20,7 @@ Control plane metrics help close that visibility gap. They bring signals from AK
 
 ## A focused starting point
 
-You don't have to start by deciding which metrics to collect. API server and etcd collection is enabled by default, and the [minimal ingestion profile](https://learn.microsoft.com/azure/azure-monitor/containers/prometheus-metrics-scrape-configuration-minimal) retains a curated set of metrics used by the default dashboards, recording rules, and alerts.
+You don't have to start by deciding which metrics to collect. After you enable control plane metrics, API server and etcd metrics are collected by default. The [minimal ingestion profile](https://learn.microsoft.com/azure/azure-monitor/containers/prometheus-metrics-scrape-configuration-minimal) retains a curated set of metrics used by the default dashboards, recording rules, and alerts.
 
 When you need more visibility, optionally enable collection for kube-scheduler, kube-controller-manager, Cluster Autoscaler, and node auto-provisioning, depending on your cluster configuration. The [customization documentation](https://learn.microsoft.com/azure/aks/control-plane-metrics-monitor#customize-control-plane-metrics) covers targets and ingestion settings.
 
