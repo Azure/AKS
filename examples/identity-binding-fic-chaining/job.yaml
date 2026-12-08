@@ -1,0 +1,92 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fic-chaining
+  labels:
+    app.kubernetes.io/name: fic-chaining
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fic-chaining
+  namespace: fic-chaining
+  labels:
+    app.kubernetes.io/name: fic-chaining
+  annotations:
+    azure.workload.identity/client-id: "${SOURCE_CLIENT_ID}"
+    azure.workload.identity/tenant-id: "${TENANT_ID}"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: fic-chaining-use-source-identity
+  labels:
+    app.kubernetes.io/name: fic-chaining
+rules:
+  - verbs: ["use-managed-identity"]
+    apiGroups: ["cid.wi.aks.azure.com"]
+    resources: ["${SOURCE_CLIENT_ID}"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: fic-chaining-use-source-identity
+  labels:
+    app.kubernetes.io/name: fic-chaining
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: fic-chaining-use-source-identity
+subjects:
+  - kind: ServiceAccount
+    name: fic-chaining
+    namespace: fic-chaining
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: fic-chaining
+  namespace: fic-chaining
+  labels:
+    app.kubernetes.io/name: fic-chaining
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 180
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: fic-chaining
+        azure.workload.identity/use: "true"
+      annotations:
+        azure.workload.identity/use-identity-binding: "true"
+    spec:
+      serviceAccountName: fic-chaining
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: fic-chaining
+          image: "${SAMPLE_IMAGE}"
+          env:
+            - name: APPLICATION_CLIENT_ID
+              value: "${APPLICATION_CLIENT_ID}"
+            - name: KEYVAULT_URL
+              value: "${KEYVAULT_URL}"
+            - name: SECRET_NAME
+              value: "${SECRET_NAME}"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
