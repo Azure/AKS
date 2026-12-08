@@ -12,7 +12,7 @@ Pod-bound ServiceAccount token
 
 The sample uses two different client IDs. `AZURE_CLIENT_ID` identifies the source UAMI; `APPLICATION_CLIENT_ID` identifies the target app. It doesn't create an application secret, print tokens or secret values, or require special Entra routing.
 
-This sample targets Azure public cloud with the source UAMI and app registration in the same tenant. It demonstrates application authentication code, not an External Secrets Operator (ESO) integration.
+This sample targets Azure public cloud with the source UAMI and app registration in the same tenant.
 
 ## Prerequisites
 
@@ -164,7 +164,7 @@ The target app trusts the source UAMI, not an application namespace's ServiceAcc
 
 This is not on-behalf-of authorization: it doesn't require a second workload's token or preserve that workload's identity in the final authorization decision. Identity binding still requires the source pod's bound ServiceAccount token.
 
-ESO or another controller must explicitly implement both credential steps and expose configuration for both identities. An IB-enabled SDK or pod annotation alone doesn't add chaining support.
+Your application must explicitly implement both credential steps and configure both identities. An IB-enabled SDK or pod annotation alone doesn't add chaining support.
 
 ## Troubleshoot
 
