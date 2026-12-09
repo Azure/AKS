@@ -1,9 +1,14 @@
 ---
 title: "Migrating AKS Node Pools to the Ubuntu 26.04 Minimal Image"
-date: 2026-12-09
+date: "2026-12-09"
 description: "Ubuntu 26.04 is GA on AKS. Learn what changed in the minimal node image, the gotchas to watch for, and how to test and roll back with versioned OS SKUs."
-authors: [ally-ford, cameron-meissner]
-tags: [operations, best-practices, security, networking]
+authors: ["ally-ford", "cameron-meissner"]
+tags:
+  - operations
+  - best-practices
+  - security
+  - networking
+keywords: ["AKS", "Ubuntu 26.04", "Ubuntu minimal", "node image", "OS SKU", "Ubuntu2604", "iptables-nft"]
 draft: true
 ---
 
@@ -82,7 +87,11 @@ Several things stayed the same. AKS nodes still run cgroup v2, transparent huge 
 
 ### iptables-legacy no longer works in containers
 
-This is the one most likely to bite you. Newer kernels, including the 7.0 kernel in Ubuntu 26.04, don't enable the legacy iptables back end by default. The host uses `iptables-nft`, but any container that calls `iptables-legacy` fails.
+:::caution
+This is the gotcha most likely to break workloads during migration.
+:::
+
+Newer kernels, including the 7.0 kernel in Ubuntu 26.04, don't enable the legacy iptables back end by default. The host uses `iptables-nft`, but any container that calls `iptables-legacy` fails.
 
 The tricky part is that many container images still symlink `iptables` to `iptables-legacy`, even when `iptables-nft` is installed in the same image. A container that worked on Ubuntu 24.04 crashes on 26.04 with an error like this:
 
@@ -108,7 +117,11 @@ This matters if anything writes large files to the host `/tmp`, such as a `hostP
 
 ### Host debugging tools are missing
 
-If your runbooks SSH into nodes and run `tcpdump`, `strace`, or `vim`, they'll fail on Ubuntu 26.04. Canonical provides an `unminimize` tool that restores the standard Ubuntu Server package set, but don't use it or install packages on AKS nodes. Those changes drift from the tested node image and are lost on the next reimage or node image upgrade.
+If your runbooks SSH into nodes and run `tcpdump`, `strace`, or `vim`, they'll fail on Ubuntu 26.04. Canonical provides an `unminimize` tool that restores the standard Ubuntu Server package set.
+
+:::caution
+Don't run `unminimize` or install packages directly on AKS nodes. Those changes drift from the tested node image and are lost on the next reimage or node image upgrade.
+:::
 
 Use an ephemeral debug container instead. It brings its own tools and leaves the node unchanged:
 
@@ -151,7 +164,7 @@ flowchart LR
 
 Create a small canary node pool with the `Ubuntu2604` OS SKU on a cluster running Kubernetes 1.36 or later:
 
-```azurecli
+```bash
 az aks nodepool add \
     --resource-group $RESOURCE_GROUP \
     --cluster-name $CLUSTER_NAME \
@@ -182,7 +195,7 @@ Run the workloads you want to test on the canary nodes, then use the gotchas in 
 
 When the canary looks good, move existing node pools by updating the OS SKU. AKS reimages the nodes with the Ubuntu 26.04 node image and honors your node pool's surge settings and [PodDisruptionBudgets](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/).
 
-```azurecli
+```bash
 az aks nodepool update \
     --resource-group $RESOURCE_GROUP \
     --cluster-name $CLUSTER_NAME \
@@ -196,7 +209,7 @@ Start with lower-risk node pools and work toward production.
 
 If something breaks after the migration, update the OS SKU back to `Ubuntu2404`. AKS reimages the nodes with the latest Ubuntu 24.04 node image:
 
-```azurecli
+```bash
 az aks nodepool update \
     --resource-group $RESOURCE_GROUP \
     --cluster-name $CLUSTER_NAME \
@@ -214,7 +227,7 @@ Once you upgrade to Kubernetes 1.38 or later, where Ubuntu 26.04 is the default,
 
 Delete the canary node pool when you're done testing:
 
-```azurecli
+```bash
 az aks nodepool delete \
     --resource-group $RESOURCE_GROUP \
     --cluster-name $CLUSTER_NAME \
