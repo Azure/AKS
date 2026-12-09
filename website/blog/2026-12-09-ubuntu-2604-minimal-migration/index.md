@@ -14,6 +14,8 @@ Ubuntu 26.04 on Azure Kubernetes Service (AKS) ships as a minimal node image, wh
 
 Every package on a node is something to patch, scan, and reason about. The Ubuntu 26.04 node image starts from Ubuntu's minimal cloud image and adds only what AKS needs to run Kubernetes. Compared with the Ubuntu 24.04 node image, the 26.04 minimal image installs roughly 30% fewer packages (about 530 versus 750 in recent `202612` releases). Fewer packages means a smaller attack surface and fewer CVEs to track over the life of the node.
 
+Canonical designs [Minimal Ubuntu](https://ubuntu.com/blog/minimal-ubuntu-released) for fully automated operations at scale. It keeps the components needed to boot and manage the system, and it removes features meant for interactive use, such as editors, documentation, and locales. It's still fully compatible with the Ubuntu archive, so any Ubuntu package works on a minimal image. That model fits Kubernetes nodes well: AKS builds, patches, and replaces the node image for you, and you rarely need to sign in to a node.
+
 The trade-off is that tools you may have relied on when you SSH into a node or run scripts on the host are no longer there by default. If your workloads only run in containers and never touch the host, you'll likely notice little difference. If you run privileged DaemonSets, host-level agents, or node debugging scripts, read on.
 
 ## What changed in the Ubuntu 26.04 minimal image
@@ -27,10 +29,11 @@ The trade-off is that tools you may have relied on when you SSH into a node or r
 | Python on the host | 3.12 | 3.14 |
 | `sudo` | `sudo` | `sudo-rs` (Rust implementation) |
 | Core utilities | GNU coreutils | `rust-coreutils` (uutils) by default |
+| Host `/tmp` | On the OS disk | `tmpfs` (memory-backed) |
 | VM generation | Gen1 and Gen2 | Gen2 only |
 | FIPS | Supported | Not supported |
 
-The containerd and kubelet versions are the same across both images for a given Kubernetes version, so the Kubernetes layer doesn't change. The changes are in the host OS underneath it.
+The containerd and kubelet versions are the same across both images for a given Kubernetes version, so the Kubernetes layer doesn't change. The changes are in the host OS underneath it. Several of these, including `sudo-rs`, `rust-coreutils`, the `tmpfs` mount for `/tmp`, and the removal of cgroup v1 support in systemd, are Ubuntu 26.04 platform changes from Canonical rather than AKS-specific choices. For the full list, see the [Ubuntu 26.04 LTS summary for LTS users](https://documentation.ubuntu.com/release-notes/26.04/summary-for-lts-users/).
 
 ### Packages that aren't preinstalled anymore
 
@@ -59,7 +62,7 @@ The move from Linux 6.8 to 7.0 brings changes that don't show up in a quick `sys
 | Socket send buffer max (`net.core.wmem_max`) | 208 KiB | 4 MiB | Same as above |
 | Max open files ceiling (`fs.nr_open`) | 1,048,576 | 2,147,483,584 | Agents or apps that assume the old limit |
 | AppArmor `restrict_unprivileged_unconfined` | 0 | 1 | Sandboxing tools that rely on profile transitions |
-| cgroup v1 memory and cpuset controllers | Compiled in | Removed from the kernel | Legacy tools that still expect cgroup v1 mounts |
+| cgroup v1 support | Available | Removed from systemd and the kernel's v1 memory and cpuset controllers | Legacy tools that still expect cgroup v1 mounts |
 | DCCP protocol | Available | Removed | Rare, but any app using DCCP won't work |
 
 Several things stayed the same. AKS nodes still run cgroup v2, transparent huge pages still default to `madvise`, the shared `vm.*` sysctls were identical, and the TCP congestion control (`cubic`) and queueing discipline (`fq_codel`) didn't change. These numbers come from a configuration comparison, not a performance benchmark, so treat them as a list of things to test rather than as regressions.
@@ -86,9 +89,15 @@ kubectl run ipt-check --rm -it --restart=Never --image=<your-image> -- iptables 
 
 If the output shows `(legacy)`, update the image to use `iptables-nft` before you move those workloads to Ubuntu 26.04.
 
+### Host /tmp now uses memory
+
+Starting with Ubuntu 26.04, Canonical ships the upstream systemd `tmp.mount` unit, so the host `/tmp` is a `tmpfs` file system backed by RAM. It's sized to half of the node's memory by default. On Ubuntu 24.04, `/tmp` lives on the OS disk.
+
+This matters if anything writes large files to the host `/tmp`, such as a `hostPath` volume that points at `/tmp`, a privileged agent that stages downloads or crash dumps there, or a node script. On Ubuntu 26.04, those files count against node memory instead of disk space. Under memory pressure, they can contribute to evictions. Move large scratch data to a path on disk, like the temporary disk at `/mnt`, or use an `emptyDir` volume so the kubelet tracks and limits it.
+
 ### Host debugging tools are missing
 
-If your runbooks SSH into nodes and run `tcpdump`, `strace`, or `vim`, they'll fail on Ubuntu 26.04. Don't install packages on the node or run `unminimize` to work around this, because those changes are lost on the next reimage or node image upgrade.
+If your runbooks SSH into nodes and run `tcpdump`, `strace`, or `vim`, they'll fail on Ubuntu 26.04. Canonical provides an `unminimize` tool that restores the standard Ubuntu Server package set, but don't use it or install packages on AKS nodes. Those changes drift from the tested node image and are lost on the next reimage or node image upgrade.
 
 Use an ephemeral debug container instead. It brings its own tools and leaves the node unchanged:
 
@@ -104,7 +113,7 @@ Privileged DaemonSets and node scripts sometimes call host binaries directly thr
 
 - Call host Python and import libraries such as `boto3`, `six`, or `dateutil`, or that assume Python 3.12.
 - Use storage tools such as `iscsiadm`, `multipath`, `lvm`, or `mdadm` from the host. Confirm with your CSI driver vendor that the driver ships these tools in its own container.
-- Parse output from `sudo` or core utilities such as `ls`, `date`, or `stat`. The Rust implementations aim for compatibility, but edge cases in flags and output formatting can differ.
+- Parse output from `sudo` or core utilities such as `ls`, `date`, or `stat`. Canonical notes that `rust-coreutils` isn't fully compatible with GNU coreutils yet, and `cp`, `mv`, and `rm` still come from GNU because of unresolved bugs. The GNU versions remain installed with a `gnu` prefix, such as `gnuls` and `gnudate`, so a script that depends on GNU behavior can call those directly. `sudo-rs` also differs from the original `sudo` in some flags and configuration options.
 
 ### Gen2 VM sizes only and no FIPS
 
@@ -216,6 +225,7 @@ az aks nodepool delete \
 
 - Read [Upgrade the OS version for your AKS nodes](https://learn.microsoft.com/azure/aks/upgrade-os-version) for supported OS SKUs and Kubernetes version ranges.
 - Review [Recommendations for major OS version upgrades with AKS](https://blog.aks.azure.com/2025/10/7/os-version-upgrades) for broader guidance on testing and rollback.
+- Read Canonical's [Ubuntu 26.04 LTS release notes](https://documentation.ubuntu.com/release-notes/26.04/summary-for-lts-users/) for every platform change since Ubuntu 24.04.
 - Learn how to [connect to AKS nodes with kubectl debug](https://learn.microsoft.com/azure/aks/node-access).
 - Follow the [AKS release notes](https://github.com/Azure/AKS/releases) for Ubuntu 26.04 GA timing and node image updates.
 
