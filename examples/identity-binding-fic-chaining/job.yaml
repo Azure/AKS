@@ -62,6 +62,9 @@ spec:
     spec:
       serviceAccountName: fic-chaining
       restartPolicy: Never
+      nodeSelector:
+        kubernetes.io/os: linux
+        kubernetes.io/arch: amd64
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
