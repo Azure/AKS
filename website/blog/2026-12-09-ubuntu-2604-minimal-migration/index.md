@@ -153,15 +153,15 @@ Versioned SKUs let you change the OS on your own schedule, and changing back is 
 
 ```mermaid
 flowchart LR
-    A["Ubuntu 24.04<br/>node pools"] -->|Add canary pool| B["Ubuntu2604<br/>test workloads"]
+    A["Ubuntu 24.04<br/>node pools"] -->|Add test node pool| B["Ubuntu2604<br/>test workloads"]
     B -->|Validated| C["Update node pools<br/>to Ubuntu2604"]
     C -->|Issues found| D["Roll back<br/>to Ubuntu2404"]
     D -->|Fix and retry| C
 ```
 
-### Step 1: Add a canary node pool on Ubuntu 26.04
+### Step 1: Add a test node pool on Ubuntu 26.04
 
-Create a small canary node pool with the `Ubuntu2604` OS SKU on a cluster running Kubernetes 1.36 or later:
+Create a small test node pool with the `Ubuntu2604` OS SKU on a cluster running Kubernetes 1.36 or later:
 
 ```bash
 az aks nodepool add \
@@ -183,16 +183,16 @@ The `OS-IMAGE` column should show `Ubuntu 26.04`, and `KERNEL-VERSION` should sh
 
 ### Step 2: Validate your workloads
 
-Run the workloads you want to test on the canary nodes, then use the gotchas in this post as your test plan:
+Run the workloads you want to test on the test nodes, then use the gotchas in this post as your test plan:
 
-1. Check that every DaemonSet pod on the canary pool is `Running` and not restarting. Look closely at networking, security, and monitoring agents.
+1. Check that every DaemonSet pod on the test node pool is `Running` and not restarting. Look closely at networking, security, and monitoring agents.
 1. Run your node debugging runbooks with `kubectl debug` instead of SSH.
 1. For latency-sensitive or I/O-heavy workloads, compare p50 and p99 latency, throughput, and memory use against the same workload on Ubuntu 24.04 nodes.
 1. Watch for `OOMKilled` pods or eviction events that could point to changes in page cache or socket buffer use.
 
 ### Step 3: Migrate existing node pools in place
 
-When the canary looks good, move existing node pools by updating the OS SKU. AKS reimages the nodes with the Ubuntu 26.04 node image and honors your node pool's surge settings and [PodDisruptionBudgets](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/).
+When the test node pool looks good, move existing node pools by updating the OS SKU. AKS reimages the nodes with the Ubuntu 26.04 node image and honors your node pool's surge settings and [PodDisruptionBudgets](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/).
 
 ```bash
 az aks nodepool update \
@@ -224,7 +224,7 @@ Once you upgrade to Kubernetes 1.38 or later, where Ubuntu 26.04 is the default,
 
 ## Clean up
 
-Delete the canary node pool when you're done testing:
+Delete the test node pool when you're done testing:
 
 ```bash
 az aks nodepool delete \
