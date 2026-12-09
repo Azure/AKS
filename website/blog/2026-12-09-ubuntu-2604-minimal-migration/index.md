@@ -121,29 +121,13 @@ Versioned SKUs let you change the OS on your own schedule, and changing back is 
 
 ```mermaid
 flowchart LR
-    A["Ubuntu default SKU<br/>on 24.04"] -->|Pin| B["Ubuntu2404"]
-    B -->|Canary pool| C["Ubuntu2604<br/>test workloads"]
-    C -->|Issues found| B
-    C -->|Validated| D["Update node pools<br/>to Ubuntu2604"]
-    D -->|Roll back| B
-    D -->|Optional, once 26.04 is default| E["Ubuntu default SKU"]
+    A["Ubuntu 24.04<br/>node pools"] -->|Add canary pool| B["Ubuntu2604<br/>test workloads"]
+    B -->|Validated| C["Update node pools<br/>to Ubuntu2604"]
+    C -->|Issues found| D["Roll back<br/>to Ubuntu2404"]
+    D -->|Fix and retry| C
 ```
 
-### Step 1: Pin your existing node pools to Ubuntu 24.04
-
-If your node pools use the default `Ubuntu` SKU, pin them to `Ubuntu2404` before you start. This keeps a Kubernetes upgrade from changing the OS before you're ready. `Ubuntu2404` is supported on Kubernetes 1.32 through 1.38.
-
-```azurecli
-az aks nodepool update \
-    --resource-group $RESOURCE_GROUP \
-    --cluster-name $CLUSTER_NAME \
-    --name $NODE_POOL_NAME \
-    --os-sku Ubuntu2404
-```
-
-If the node pool is already running Ubuntu 24.04, this update doesn't change the OS version.
-
-### Step 2: Add a canary node pool on Ubuntu 26.04
+### Step 1: Add a canary node pool on Ubuntu 26.04
 
 Ubuntu 26.04 is in preview on Kubernetes 1.36 and later. Install the `aks-preview` extension, then register the `Ubuntu2604Preview` feature flag:
 
@@ -156,7 +140,7 @@ az feature show --namespace Microsoft.ContainerService --name Ubuntu2604Preview 
 az provider register --namespace Microsoft.ContainerService
 ```
 
-When the feature shows `Registered`, create a small canary node pool with a taint so only the workloads you choose land on it:
+When the feature shows `Registered`, create a small canary node pool with the `Ubuntu2604` OS SKU:
 
 ```azurecli
 az aks nodepool add \
@@ -165,29 +149,27 @@ az aks nodepool add \
     --name ub2604 \
     --os-sku Ubuntu2604 \
     --node-vm-size Standard_D4s_v5 \
-    --node-count 2 \
-    --node-taints os=ubuntu2604:NoSchedule \
-    --labels os=ubuntu2604
+    --node-count 2
 ```
 
-Add a matching toleration and node selector to a copy of each workload you want to test. Then confirm the nodes are running Ubuntu 26.04:
+Confirm the nodes are running Ubuntu 26.04:
 
 ```bash
-kubectl get nodes -l os=ubuntu2604 -o wide
+kubectl get nodes -l agentpool=ub2604 -o wide
 ```
 
 The `OS-IMAGE` column should show `Ubuntu 26.04`, and `KERNEL-VERSION` should show a `7.0` kernel.
 
-### Step 3: Validate your workloads
+### Step 2: Validate your workloads
 
-Use the gotchas in this post as your test plan:
+Run the workloads you want to test on the canary nodes, then use the gotchas in this post as your test plan:
 
 1. Check that every DaemonSet pod on the canary pool is `Running` and not restarting. Look closely at networking, security, and monitoring agents.
 1. Run your node debugging runbooks with `kubectl debug` instead of SSH.
 1. For latency-sensitive or I/O-heavy workloads, compare p50 and p99 latency, throughput, and memory use against the same workload on Ubuntu 24.04 nodes.
 1. Watch for `OOMKilled` pods or eviction events that could point to changes in page cache or socket buffer use.
 
-### Step 4: Migrate existing node pools in place
+### Step 3: Migrate existing node pools in place
 
 When the canary looks good, move existing node pools by updating the OS SKU. AKS reimages the nodes with the Ubuntu 26.04 node image and honors your node pool's surge settings and [PodDisruptionBudgets](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/).
 
@@ -201,7 +183,7 @@ az aks nodepool update \
 
 Start with lower-risk node pools and work toward production.
 
-### Step 5: Roll back if you find an issue
+### Step 4: Roll back if you find an issue
 
 If something breaks after the migration, update the OS SKU back to `Ubuntu2404`. AKS reimages the nodes with the latest Ubuntu 24.04 node image:
 
