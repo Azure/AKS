@@ -1,12 +1,13 @@
 ---
-title: "Migrating AKS node pools from Ubuntu 24.04 to the Ubuntu 26.04 minimal image"
+title: "Migrating AKS Node Pools to the Ubuntu 26.04 Minimal Image"
 date: 2026-12-09
-description: "Learn what changed in the Ubuntu 26.04 minimal node image on AKS, the gotchas to watch for, and how to use versioned OS SKUs to test and roll back."
+description: "Ubuntu 26.04 is GA on AKS. Learn what changed in the minimal node image, the gotchas to watch for, and how to test and roll back with versioned OS SKUs."
 authors: [ally-ford]
 tags: [operations, best-practices, security, networking]
+draft: true
 ---
 
-Ubuntu 26.04 is now generally available (GA) on Azure Kubernetes Service (AKS), and it becomes the default Ubuntu version for node pools starting with Kubernetes 1.38. Ubuntu 26.04 ships as a minimal node image, which means fewer packages on every node, a newer kernel, and a few behavior changes that can catch workloads off guard. This post covers what's different from the Ubuntu 24.04 node image, the gotchas we hit during our own testing, and how to use versioned OS SKUs to test the move and roll back if something breaks.
+Ubuntu 26.04 is now generally available (GA) on Azure Kubernetes Service (AKS), and it becomes the default Ubuntu version for node pools starting with Kubernetes 1.38. Ubuntu 26.04 ships as a minimal node image, which means fewer packages on every node, a newer kernel, and a few behavior changes that can catch workloads off guard. This post covers what's different from the Ubuntu 24.04 node image, the gotchas to watch for, and how to use versioned OS SKUs to test the move and roll back if something breaks.
 
 <!-- truncate -->
 
@@ -89,7 +90,7 @@ The tricky part is that many container images still symlink `iptables` to `iptab
 iptables (legacy): can't initialize iptables table `nat': Table does not exist
 ```
 
-We hit this ourselves during testing. An AKS add-on component built on a shared networking base image went into `CrashLoopBackOff` on Ubuntu 26.04 nodes because its base image pointed `iptables` at the legacy back end. The fix was to point the `iptables`, `iptables-save`, and `iptables-restore` symlinks at the `-nft` variants.
+Affected pods typically go into `CrashLoopBackOff`. The fix is to use the nftables back end, for example by pointing the `iptables`, `iptables-save`, and `iptables-restore` symlinks in the image at their `-nft` variants.
 
 Check every privileged container that programs iptables rules on the node, including CNI plugins, service meshes, network policy engines, security agents, and custom init containers. To see which back end an image uses, run:
 
