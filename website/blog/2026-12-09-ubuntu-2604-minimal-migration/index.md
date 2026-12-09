@@ -6,9 +6,19 @@ authors: [ally-ford]
 tags: [operations, best-practices, security, networking]
 ---
 
-Ubuntu 26.04 on Azure Kubernetes Service (AKS) ships as a minimal node image, which means fewer packages on every node, a newer kernel, and a few behavior changes that can catch workloads off guard. This post covers what's different from the Ubuntu 24.04 node image, the gotchas we hit during our own testing, and how to use versioned OS SKUs to test the move and roll back if something breaks.
+Ubuntu 26.04 is now generally available (GA) on Azure Kubernetes Service (AKS), and it becomes the default Ubuntu version for node pools starting with Kubernetes 1.38. Ubuntu 26.04 ships as a minimal node image, which means fewer packages on every node, a newer kernel, and a few behavior changes that can catch workloads off guard. This post covers what's different from the Ubuntu 24.04 node image, the gotchas we hit during our own testing, and how to use versioned OS SKUs to test the move and roll back if something breaks.
 
 <!-- truncate -->
+
+## Announcing Ubuntu 26.04 GA on AKS
+
+Ubuntu 26.04 LTS is generally available as a node OS on AKS. Here's what that means for your node pools:
+
+- **Default OS SKU (`Ubuntu`)**: Starting with Kubernetes 1.38, node pools that use the `Ubuntu` OS SKU move to Ubuntu 26.04 automatically when you upgrade the Kubernetes version.
+- **Versioned OS SKU (`Ubuntu2604`)**: Use `--os-sku Ubuntu2604` to move to Ubuntu 26.04 on your own schedule, without waiting for a Kubernetes upgrade.
+- **Staying on Ubuntu 24.04**: To keep Ubuntu 24.04 on Kubernetes 1.38, specify the `Ubuntu2404` OS SKU.
+
+For step-by-step instructions, see [Migrate to a new OS version](https://learn.microsoft.com/azure/aks/upgrade-os-version#migrate-to-a-new-os-version) in the AKS documentation. The rest of this post covers what to test before you migrate.
 
 ## Why a minimal image
 
@@ -138,18 +148,7 @@ flowchart LR
 
 ### Step 1: Add a canary node pool on Ubuntu 26.04
 
-Ubuntu 26.04 is in preview on Kubernetes 1.36 and later. Install the `aks-preview` extension, then register the `Ubuntu2604Preview` feature flag:
-
-```azurecli
-az extension add --name aks-preview
-az extension update --name aks-preview
-
-az feature register --namespace Microsoft.ContainerService --name Ubuntu2604Preview
-az feature show --namespace Microsoft.ContainerService --name Ubuntu2604Preview --query properties.state
-az provider register --namespace Microsoft.ContainerService
-```
-
-When the feature shows `Registered`, create a small canary node pool with the `Ubuntu2604` OS SKU:
+Create a small canary node pool with the `Ubuntu2604` OS SKU on a cluster running Kubernetes 1.36 or later:
 
 ```azurecli
 az aks nodepool add \
@@ -208,7 +207,7 @@ Rolling back buys you time to fix the underlying problem, such as updating a con
 
 ### Optional: Return to the default SKU
 
-Once Ubuntu 26.04 becomes the default OS version for your Kubernetes version, you can switch from `Ubuntu2604` back to `Ubuntu` with the same `az aks nodepool update` command. You'll then pick up future Ubuntu versions automatically through Kubernetes upgrades. If you'd rather control every OS change yourself, stay on versioned SKUs and repeat this flow for each new release.
+Once you upgrade to Kubernetes 1.38 or later, where Ubuntu 26.04 is the default, you can switch from `Ubuntu2604` back to `Ubuntu` with the same `az aks nodepool update` command. You'll then pick up future Ubuntu versions automatically through Kubernetes upgrades. If you'd rather control every OS change yourself, stay on versioned SKUs and repeat this flow for each new release.
 
 ## Clean up
 
@@ -227,6 +226,6 @@ az aks nodepool delete \
 - Review [Recommendations for major OS version upgrades with AKS](https://blog.aks.azure.com/2025/10/7/os-version-upgrades) for broader guidance on testing and rollback.
 - Read Canonical's [Ubuntu 26.04 LTS release notes](https://documentation.ubuntu.com/release-notes/26.04/summary-for-lts-users/) for every platform change since Ubuntu 24.04.
 - Learn how to [connect to AKS nodes with kubectl debug](https://learn.microsoft.com/azure/aks/node-access).
-- Follow the [AKS release notes](https://github.com/Azure/AKS/releases) for Ubuntu 26.04 GA timing and node image updates.
+- Follow the [AKS release notes](https://github.com/Azure/AKS/releases) for node image updates.
 
 If you run into a migration issue that isn't covered here, open an issue in the [AKS GitHub repository](https://github.com/Azure/AKS/issues) so we can add it to our guidance.
