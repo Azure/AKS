@@ -22,7 +22,7 @@ Ubuntu 26.04 LTS is generally available as a node OS on AKS. Here's what that me
 
 - **Default OS SKU (`Ubuntu`)**: Starting with Kubernetes 1.38, node pools that use the `Ubuntu` OS SKU move to Ubuntu 26.04 automatically when you upgrade the Kubernetes version.
 - **Versioned OS SKU (`Ubuntu2604`)**: Use `--os-sku Ubuntu2604` to move to Ubuntu 26.04 on your own schedule, without waiting for a Kubernetes upgrade.
-- **Staying on Ubuntu 24.04**: To keep Ubuntu 24.04 on Kubernetes 1.38, specify the `Ubuntu2404` OS SKU.
+- **Staying on Ubuntu 24.04**: To keep Ubuntu 24.04 on Kubernetes 1.38, specify the `Ubuntu2404` OS SKU. Kubernetes 1.38 is the last version that supports Ubuntu 24.04, so you need to move to Ubuntu 26.04 before you upgrade past 1.38.
 
 For step-by-step instructions, see [Migrate to a new OS version](https://learn.microsoft.com/azure/aks/upgrade-os-version#migrate-to-a-new-os-version) in the AKS documentation. The rest of this post covers what to test before you migrate.
 
