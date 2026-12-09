@@ -2,7 +2,7 @@
 title: "Migrating AKS Node Pools to the Ubuntu 26.04 Minimal Image"
 date: 2026-12-09
 description: "Ubuntu 26.04 is GA on AKS. Learn what changed in the minimal node image, the gotchas to watch for, and how to test and roll back with versioned OS SKUs."
-authors: [ally-ford]
+authors: [ally-ford, cameron-meissner]
 tags: [operations, best-practices, security, networking]
 draft: true
 ---
