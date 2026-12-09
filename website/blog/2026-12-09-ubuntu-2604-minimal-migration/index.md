@@ -1,0 +1,240 @@
+---
+title: "Migrating AKS node pools from Ubuntu 24.04 to the Ubuntu 26.04 minimal image"
+date: 2026-12-09
+description: "Learn what changed in the Ubuntu 26.04 minimal node image on AKS, the gotchas to watch for, and how to use versioned OS SKUs to test and roll back."
+authors: [ally-ford]
+tags: [operations, best-practices, security, networking]
+---
+
+Ubuntu 26.04 on Azure Kubernetes Service (AKS) ships as a minimal node image, which means fewer packages on every node, a newer kernel, and a few behavior changes that can catch workloads off guard. This post covers what's different from the Ubuntu 24.04 node image, the gotchas we hit during our own testing, and how to use versioned OS SKUs to test the move and roll back if something breaks.
+
+<!-- truncate -->
+
+## Why a minimal image
+
+Every package on a node is something to patch, scan, and reason about. The Ubuntu 26.04 node image starts from Ubuntu's minimal cloud image and adds only what AKS needs to run Kubernetes. Compared with the Ubuntu 24.04 node image, the 26.04 minimal image installs roughly 30% fewer packages (about 530 versus 750 in recent `202612` releases). Fewer packages means a smaller attack surface and fewer CVEs to track over the life of the node.
+
+The trade-off is that tools you may have relied on when you SSH into a node or run scripts on the host are no longer there by default. If your workloads only run in containers and never touch the host, you'll likely notice little difference. If you run privileged DaemonSets, host-level agents, or node debugging scripts, read on.
+
+## What changed in the Ubuntu 26.04 minimal image
+
+### OS and kernel
+
+| Component | Ubuntu 24.04 node image | Ubuntu 26.04 minimal node image |
+|---|---|---|
+| Kernel | 6.8 (`linux-azure`) | 7.0 (`linux-azure`) |
+| systemd | 255 | 259 |
+| Python on the host | 3.12 | 3.14 |
+| `sudo` | `sudo` | `sudo-rs` (Rust implementation) |
+| Core utilities | GNU coreutils | `rust-coreutils` (uutils) by default |
+| VM generation | Gen1 and Gen2 | Gen2 only |
+| FIPS | Supported | Not supported |
+
+The containerd and kubelet versions are the same across both images for a given Kubernetes version, so the Kubernetes layer doesn't change. The changes are in the host OS underneath it.
+
+### Packages that aren't preinstalled anymore
+
+Common host utilities that ship on the 24.04 node image but not on the 26.04 minimal image include:
+
+- **Editors and pagers**: `vim`, `nano`, `less`, `man-db`
+- **Network debugging**: `tcpdump`, `iputils-ping`, `mtr-tiny`
+- **Process and system debugging**: `strace`, `lsof`, `numactl`, `sosreport`, `trace-cmd`
+- **Storage tooling**: `lvm2`, `mdadm`, `multipath-tools`, `open-iscsi`, `cryptsetup`, `btrfs-progs`
+- **General utilities**: `git`, `rsync`, `tmux`, `bc`, `gawk`, `cpio`
+- **Python libraries**: host-level `python3-*` packages such as `boto3`, `dateutil`, and `six`
+
+AKS still installs the packages it needs to bootstrap and operate the node, including `iptables`, `nftables`, `conntrack`, `ethtool`, `jq`, `cron`, `rsyslog`, `nfs-common`, `cifs-utils`, `libc6-dev` for GPU driver installation, and `lshw` for GPU monitoring.
+
+For the full package list in any release, see the [AgentBaker release notes for Ubuntu 26.04](https://github.com/Azure/AgentBaker/tree/master/vhdbuilder/release-notes/AKSUbuntu/gen2/2604minimalcontainerd).
+
+### Kernel and runtime defaults worth knowing about
+
+The move from Linux 6.8 to 7.0 brings changes that don't show up in a quick `sysctl` diff. In our side-by-side comparison of a 24.04 node and a 26.04 node with the same VM size and Kubernetes version, these stood out:
+
+| Area | Ubuntu 24.04 | Ubuntu 26.04 | What to watch for |
+|---|---|---|---|
+| Kernel preemption model | Voluntary | Lazy | Latency and throughput under CPU contention, especially for latency-sensitive services |
+| Block device read-ahead (OS and temp disk) | 128 KiB | 4 MiB | Page cache use and memory pressure for I/O-heavy workloads |
+| TCP receive buffer max (`net.ipv4.tcp_rmem`) | 6 MiB | 32 MiB | Socket memory under many concurrent connections |
+| Socket send buffer max (`net.core.wmem_max`) | 208 KiB | 4 MiB | Same as above |
+| Max open files ceiling (`fs.nr_open`) | 1,048,576 | 2,147,483,584 | Agents or apps that assume the old limit |
+| AppArmor `restrict_unprivileged_unconfined` | 0 | 1 | Sandboxing tools that rely on profile transitions |
+| cgroup v1 memory and cpuset controllers | Compiled in | Removed from the kernel | Legacy tools that still expect cgroup v1 mounts |
+| DCCP protocol | Available | Removed | Rare, but any app using DCCP won't work |
+
+Several things stayed the same. AKS nodes still run cgroup v2, transparent huge pages still default to `madvise`, the shared `vm.*` sysctls were identical, and the TCP congestion control (`cubic`) and queueing discipline (`fq_codel`) didn't change. These numbers come from a configuration comparison, not a performance benchmark, so treat them as a list of things to test rather than as regressions.
+
+## Gotchas to watch for
+
+### iptables-legacy no longer works in containers
+
+This is the one most likely to bite you. Newer kernels, including the 7.0 kernel in Ubuntu 26.04, don't enable the legacy iptables back end by default. The host uses `iptables-nft`, but any container that calls `iptables-legacy` fails.
+
+The tricky part is that many container images still symlink `iptables` to `iptables-legacy`, even when `iptables-nft` is installed in the same image. A container that worked on Ubuntu 24.04 crashes on 26.04 with an error like this:
+
+```output
+iptables (legacy): can't initialize iptables table `nat': Table does not exist
+```
+
+We hit this ourselves during testing. An AKS add-on component built on a shared networking base image went into `CrashLoopBackOff` on Ubuntu 26.04 nodes because its base image pointed `iptables` at the legacy back end. The fix was to point the `iptables`, `iptables-save`, and `iptables-restore` symlinks at the `-nft` variants.
+
+Check every privileged container that programs iptables rules on the node, including CNI plugins, service meshes, network policy engines, security agents, and custom init containers. To see which back end an image uses, run:
+
+```bash
+kubectl run ipt-check --rm -it --restart=Never --image=<your-image> -- iptables --version
+```
+
+If the output shows `(legacy)`, update the image to use `iptables-nft` before you move those workloads to Ubuntu 26.04.
+
+### Host debugging tools are missing
+
+If your runbooks SSH into nodes and run `tcpdump`, `strace`, or `vim`, they'll fail on Ubuntu 26.04. Don't install packages on the node or run `unminimize` to work around this, because those changes are lost on the next reimage or node image upgrade.
+
+Use an ephemeral debug container instead. It brings its own tools and leaves the node unchanged:
+
+```bash
+kubectl debug node/<node-name> -it --image=mcr.microsoft.com/azurelinux/base/core:3.0
+```
+
+Inside the debug pod, the node's root file system is mounted at `/host`. Install the tools you need in the debug container with `tdnf install`, or use an image that already includes them.
+
+### Host scripts and agents that depend on removed packages
+
+Privileged DaemonSets and node scripts sometimes call host binaries directly through `nsenter` or `chroot /host`. Look for scripts that:
+
+- Call host Python and import libraries such as `boto3`, `six`, or `dateutil`, or that assume Python 3.12.
+- Use storage tools such as `iscsiadm`, `multipath`, `lvm`, or `mdadm` from the host. Confirm with your CSI driver vendor that the driver ships these tools in its own container.
+- Parse output from `sudo` or core utilities such as `ls`, `date`, or `stat`. The Rust implementations aim for compatibility, but edge cases in flags and output formatting can differ.
+
+### Gen2 VM sizes only and no FIPS
+
+Ubuntu 26.04 node pools require a VM size that supports Generation 2 VMs. FIPS isn't supported on Ubuntu 26.04 yet, so FIPS-enabled node pools should stay on Ubuntu 24.04 for now.
+
+## Use versioned OS SKUs to test and roll back
+
+AKS gives you two ways to pick an Ubuntu version:
+
+- **`Ubuntu`** is the default OS SKU. The Ubuntu version follows your Kubernetes version, so a Kubernetes upgrade can move you to a new Ubuntu version automatically.
+- **Versioned OS SKUs** like **`Ubuntu2404`** and **`Ubuntu2604`** pin a specific Ubuntu version, independent of your Kubernetes version.
+
+Versioned SKUs let you change the OS on your own schedule, and changing back is a single command. Here's a migration flow that keeps rollback simple.
+
+```mermaid
+flowchart LR
+    A["Ubuntu default SKU<br/>on 24.04"] -->|Pin| B["Ubuntu2404"]
+    B -->|Canary pool| C["Ubuntu2604<br/>test workloads"]
+    C -->|Issues found| B
+    C -->|Validated| D["Update node pools<br/>to Ubuntu2604"]
+    D -->|Roll back| B
+    D -->|Optional, once 26.04 is default| E["Ubuntu default SKU"]
+```
+
+### Step 1: Pin your existing node pools to Ubuntu 24.04
+
+If your node pools use the default `Ubuntu` SKU, pin them to `Ubuntu2404` before you start. This keeps a Kubernetes upgrade from changing the OS before you're ready. `Ubuntu2404` is supported on Kubernetes 1.32 through 1.38.
+
+```azurecli
+az aks nodepool update \
+    --resource-group $RESOURCE_GROUP \
+    --cluster-name $CLUSTER_NAME \
+    --name $NODE_POOL_NAME \
+    --os-sku Ubuntu2404
+```
+
+If the node pool is already running Ubuntu 24.04, this update doesn't change the OS version.
+
+### Step 2: Add a canary node pool on Ubuntu 26.04
+
+Ubuntu 26.04 is in preview on Kubernetes 1.36 and later. Install the `aks-preview` extension, then register the `Ubuntu2604Preview` feature flag:
+
+```azurecli
+az extension add --name aks-preview
+az extension update --name aks-preview
+
+az feature register --namespace Microsoft.ContainerService --name Ubuntu2604Preview
+az feature show --namespace Microsoft.ContainerService --name Ubuntu2604Preview --query properties.state
+az provider register --namespace Microsoft.ContainerService
+```
+
+When the feature shows `Registered`, create a small canary node pool with a taint so only the workloads you choose land on it:
+
+```azurecli
+az aks nodepool add \
+    --resource-group $RESOURCE_GROUP \
+    --cluster-name $CLUSTER_NAME \
+    --name ub2604 \
+    --os-sku Ubuntu2604 \
+    --node-vm-size Standard_D4s_v5 \
+    --node-count 2 \
+    --node-taints os=ubuntu2604:NoSchedule \
+    --labels os=ubuntu2604
+```
+
+Add a matching toleration and node selector to a copy of each workload you want to test. Then confirm the nodes are running Ubuntu 26.04:
+
+```bash
+kubectl get nodes -l os=ubuntu2604 -o wide
+```
+
+The `OS-IMAGE` column should show `Ubuntu 26.04`, and `KERNEL-VERSION` should show a `7.0` kernel.
+
+### Step 3: Validate your workloads
+
+Use the gotchas in this post as your test plan:
+
+1. Check that every DaemonSet pod on the canary pool is `Running` and not restarting. Look closely at networking, security, and monitoring agents.
+1. Run your node debugging runbooks with `kubectl debug` instead of SSH.
+1. For latency-sensitive or I/O-heavy workloads, compare p50 and p99 latency, throughput, and memory use against the same workload on Ubuntu 24.04 nodes.
+1. Watch for `OOMKilled` pods or eviction events that could point to changes in page cache or socket buffer use.
+
+### Step 4: Migrate existing node pools in place
+
+When the canary looks good, move existing node pools by updating the OS SKU. AKS reimages the nodes with the Ubuntu 26.04 node image and honors your node pool's surge settings and [PodDisruptionBudgets](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/).
+
+```azurecli
+az aks nodepool update \
+    --resource-group $RESOURCE_GROUP \
+    --cluster-name $CLUSTER_NAME \
+    --name $NODE_POOL_NAME \
+    --os-sku Ubuntu2604
+```
+
+Start with lower-risk node pools and work toward production.
+
+### Step 5: Roll back if you find an issue
+
+If something breaks after the migration, update the OS SKU back to `Ubuntu2404`. AKS reimages the nodes with the latest Ubuntu 24.04 node image:
+
+```azurecli
+az aks nodepool update \
+    --resource-group $RESOURCE_GROUP \
+    --cluster-name $CLUSTER_NAME \
+    --name $NODE_POOL_NAME \
+    --os-sku Ubuntu2404
+```
+
+Rolling back buys you time to fix the underlying problem, such as updating a container image to use `iptables-nft`. It isn't a permanent home, though. `Ubuntu2404` is supported through Kubernetes 1.38, so plan to finish the move to Ubuntu 26.04 before you upgrade past that version.
+
+### Optional: Return to the default SKU
+
+Once Ubuntu 26.04 becomes the default OS version for your Kubernetes version, you can switch from `Ubuntu2604` back to `Ubuntu` with the same `az aks nodepool update` command. You'll then pick up future Ubuntu versions automatically through Kubernetes upgrades. If you'd rather control every OS change yourself, stay on versioned SKUs and repeat this flow for each new release.
+
+## Clean up
+
+Delete the canary node pool when you're done testing:
+
+```azurecli
+az aks nodepool delete \
+    --resource-group $RESOURCE_GROUP \
+    --cluster-name $CLUSTER_NAME \
+    --name ub2604
+```
+
+## Next steps
+
+- Read [Upgrade the OS version for your AKS nodes](https://learn.microsoft.com/azure/aks/upgrade-os-version) for supported OS SKUs and Kubernetes version ranges.
+- Review [Recommendations for major OS version upgrades with AKS](https://blog.aks.azure.com/2025/10/7/os-version-upgrades) for broader guidance on testing and rollback.
+- Learn how to [connect to AKS nodes with kubectl debug](https://learn.microsoft.com/azure/aks/node-access).
+- Follow the [AKS release notes](https://github.com/Azure/AKS/releases) for Ubuntu 26.04 GA timing and node image updates.
+
+If you run into a migration issue that isn't covered here, open an issue in the [AKS GitHub repository](https://github.com/Azure/AKS/issues) so we can add it to our guidance.
