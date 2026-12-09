@@ -47,7 +47,6 @@ The trade-off is that tools you may have relied on when you SSH into a node or r
 | Core utilities | GNU coreutils | `rust-coreutils` (uutils) by default |
 | Host `/tmp` | On the OS disk | `tmpfs` (memory-backed) |
 | VM generation | Gen1 and Gen2 | Gen2 only |
-| FIPS | Supported | Not supported |
 
 The containerd and kubelet versions are the same across both images for a given Kubernetes version, so the Kubernetes layer doesn't change. The changes are in the host OS underneath it. Several of these, including `sudo-rs`, `rust-coreutils`, the `tmpfs` mount for `/tmp`, and the removal of cgroup v1 support in systemd, are Ubuntu 26.04 platform changes from Canonical rather than AKS-specific choices. For the full list, see the [Ubuntu 26.04 LTS summary for LTS users](https://documentation.ubuntu.com/release-notes/26.04/summary-for-lts-users/).
 
@@ -141,7 +140,7 @@ Privileged DaemonSets and node scripts sometimes call host binaries directly thr
 
 ### Gen2 VM sizes only and no FIPS
 
-Ubuntu 26.04 node pools require a VM size that supports Generation 2 VMs. FIPS isn't supported on Ubuntu 26.04 yet, so FIPS-enabled node pools should stay on Ubuntu 24.04 for now.
+Ubuntu 26.04 node pools require a VM size that supports Generation 2 VMs. FIPS isn't supported on Ubuntu 26.04 or Ubuntu 24.04 yet, so this migration doesn't apply to FIPS-enabled node pools. For current FIPS OS options, see [Enable FIPS for AKS node pools](https://learn.microsoft.com/azure/aks/enable-fips-nodes).
 
 ## Use versioned OS SKUs to test and roll back
 
