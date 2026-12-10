@@ -54,7 +54,7 @@ az aks nodepool add -g $RG --cluster-name $CLUSTER --subscription $SUB \
 
 `--enable-managed-gpu=true` tells AKS to install and manage the full GPU stack —
 driver, NVIDIA device plugin, and DCGM metrics exporter — so you don't deploy
-a device plugin yourself. The bake takes ~25–40 min (build + node ready).
+a device plugin yourself. The bake takes ~25–45 min (build + node ready).
 
 ## 3. Confirm the node is schedulable
 

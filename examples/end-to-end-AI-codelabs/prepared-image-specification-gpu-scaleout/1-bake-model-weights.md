@@ -12,16 +12,23 @@ A GPU node has more than one disk, and they differ in size and role:
 
 | Device | Role |
 |---|---|
-| OS disk on the CacheDisk | default ephemeral/managed OS disk (cache is only ~322 GB on this SKU) |
-| Local NVMe | `Standard_NC40ads_H100_v5` ships ~3.5 TB of it |
+| CacheDisk | hosts an **ephemeral** OS disk when the disk fits — only ~322 GB on this SKU |
+| Local NVMe | `Standard_NC40ads_H100_v5` ships ~3.5 TB; hosts an ephemeral OS disk too large for the cache |
 
-**Placing the OS disk on NVMe is about *capacity*, not speed.** The ~322 GB cache
-disk is too small for a large OS disk plus 15 GB of weights, so you size the OS
-disk past the cache to force NVMe placement. It does not make the first read
-fast: regardless of device, files baked into a prepared image are *fetched from
-storage the first time they're read*, so expect a slow initial load on every fresh
-node (quantified in [§5](#5-serve-the-baked-model-no-model-download)). Once a node
-has read the weights, they're local and subsequent reads are fast.
+(A *managed* OS disk is a third option — remote storage, not local — and is slower
+for large reads; this example uses an **ephemeral** OS disk.)
+
+**Placing the OS disk on NVMe is about *capacity*, not speed.** For *this* example's
+payload — ~15 GB of weights plus the ~9.7 GB vLLM image — everything fits
+comfortably in the ~322 GB cache disk, so NVMe placement isn't strictly required
+here. It matters once your baked content plus cached images **outgrow the cache
+disk** (larger models, multiple big images); then you size the OS disk past the
+cache to force NVMe placement. This example sizes it to 400 GB mainly to
+**demonstrate** that path. Either way it does not make the first read fast:
+regardless of device, files baked into a prepared image are *fetched from storage
+the first time they're read*, so expect a slow initial load on every fresh node
+(quantified in [§5](#5-serve-the-baked-model-no-model-download)). Once a node has
+read the weights, they're local and subsequent reads are fast.
 
 **On this SKU:** `Standard_NC40ads_H100_v5` advertises `NvmeDisk` in its supported
 ephemeral-OS-disk placements. So if you ask for an **Ephemeral OS disk larger than
@@ -157,8 +164,8 @@ az vmss run-command invoke -g $MCRG -n "$VMSS" --subscription $SUB \
 > [Measured results](#validation-status)). PIS also does not change node
 > `Ready` time. What baking weights buys you is independence from Hugging Face
 > (no egress, no rate-limits, a pinned revision), not latency. If your goal is a
-> fast first token, downloading the weights from co-located storage at pod start is
-> usually faster than baking them — this example shows the honest numbers so you
+> fast first token, downloading the weights at pod start (from Hugging Face in our
+> test) is usually faster than baking them — this example shows the honest numbers so you
 > can decide. This matches the AKS cold-start analysis:
 > [Reducing AKS cold starts with PIS](https://github.com/Azure/AKS/blob/master/website/blog/2026-10-16-reducing-aks-cold-starts-with-prepared-image-specification/index.md).
 
@@ -218,33 +225,34 @@ Model loading took ~14 GiB memory
 > took ~15 minutes to load on a freshly provisioned node (637–987 s across
 > nodes), against ~15 s on a repeat load once the data is local. The slow part
 > is the first read hydrating from storage, not the GPU or the NVMe device. If
-> first-load latency matters, compare it against downloading the weights from
-> co-located storage at pod start — in our test that was ~25 s (see
+> first-load latency matters, compare it against downloading the weights at pod
+> start (from Hugging Face in our test) — that was ~25 s (see
 > [Measured results](#validation-status)). (Total time to `/health` also includes
 > vLLM's `torch.compile` and CUDA-graph capture, unrelated to PIS.)
 
-### Optional: warm the weights so the first pod loads faster
+### Optional: pre-read the weights before vLLM starts
 
-Because the cost is a one-time *first read* per node, you can move it off the
-critical path with an init container that pre-reads the files with several
-parallel readers before vLLM starts (as the
-[cold-start blog](https://github.com/Azure/AKS/blob/master/website/blog/2026-10-16-reducing-aks-cold-starts-with-prepared-image-specification/index.md)
-recommends). This hides the hydration behind pod startup rather than eliminating
-it — it doesn't beat a co-located download, but it keeps the serving container from
-blocking on the slow read:
-
-Reuse the baked vLLM image (already on the node) with `IfNotPresent` so the
-warmup itself adds no registry dependency — don't pull a separate image, which
-would reintroduce exactly the network round-trip this example avoids:
+The hydration cost is a one-time first read per node. If you'd rather it surface
+as an explicit step than inside the serving container, add an init container that
+reads the files before vLLM starts:
 
 ```yaml
 initContainers:
-  - name: warm-weights
+  - name: pre-read-weights
     image: docker.io/vllm/vllm-openai:v0.11.0   # baked into the image; IfNotPresent = no pull
     imagePullPolicy: IfNotPresent
     command: ["sh","-c","find /models/qwen -type f | xargs -P 8 -I{} cat {} > /dev/null"]
     volumeMounts: [{ name: models, mountPath: /models, readOnly: true }]
 ```
+
+This does **not** reduce total time-to-serving — the pod can't serve until the
+weights have been read the first time either way, and vLLM already loads with
+parallel readers (our 899 s first load was itself parallel), so a parallel
+pre-read doesn't make that first read faster. We did **not** measure a startup
+speedup from it. Use it only if you want the hydration isolated as an observable
+init step; if first-load latency is what you care about, download at pod start
+instead. Reuse the baked vLLM image with `IfNotPresent` so the pre-read adds no
+registry dependency.
 
 ## Troubleshoot
 
@@ -281,7 +289,7 @@ kernel `6.8.0-1073-azure`, containerd 2.3.7, with `--enable-managed-gpu=true` +
   (the managed GPU stack). Node `Ready` time was unchanged by PIS.
 - **Image pull eliminated:** the baked vLLM image was `already present on machine`
   — container started in ~23 s vs ~130 s for a cold pull on a standard
-  node. This is the unconditional win.
+  node.
 - First model load on a fresh node: ~15 minutes — `Loading weights took
   899 s` in a clean re-run (637–987 s observed across nodes), ~224 s per shard (avg).
   The baked files hydrate from storage on first read.

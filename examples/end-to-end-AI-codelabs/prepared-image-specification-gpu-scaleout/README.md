@@ -2,8 +2,8 @@
 
 Bake the slow parts of a GPU node — the container image, the model weights, and
 even a pinned GPU driver — into the node image once with the Azure Kubernetes
-Service (AKS) Prepared Image Specification (PIS), so every subsequent GPU node boots ready instead of
-downloading gigabytes at scale-out.
+Service (AKS) Prepared Image Specification (PIS), so pods on new GPU nodes skip
+image pulls and model downloads at scale-out.
 
 Where the other GPU codelabs in this folder provision nodes and install drivers
 at runtime, this one moves that work to image-build time. Each example is
@@ -32,7 +32,7 @@ flowchart LR
 |---|---|---|---|
 | 1 | [Bake model weights](1-bake-model-weights.md) | A 15 GB Qwen2.5-7B checkpoint onto the node's local NVMe | No Hugging Face download at scale-out; pinned, reproducible weights (note: the first load still hydrates from storage slowly) |
 | 2 | [Pre-cache a container image](2-precache-container-image.md) | The `vllm/vllm-openai` inference image | No registry pull at scale-out. On a managed OS disk, that's often the largest startup step you control |
-| 3 | [Bake a custom GPU driver](3-custom-gpu-driver.md) | A pinned NVIDIA `595.91.07` driver | Pin an exact driver version that survives the AKS node bootstrap |
+| 3 | [Bake a custom GPU driver](3-custom-gpu-driver.md) | A pinned NVIDIA `595.91.07` driver | Pin an exact driver version that survives the AKS node bootstrap (unsupported configuration: you own the driver lifecycle) |
 
 Each example is **independent once you've done the shared
 [one-time setup](#one-time-setup)** below — run them in any order. If you're new
@@ -48,7 +48,8 @@ After these examples you'll be able to:
   downloading from co-located storage.
 - Pre-cache a large container image so GPU pods start without an image pull.
 - Bake a pinned custom GPU driver that survives the AKS node bootstrap, and make
-  the node schedulable with the NVIDIA GPU Operator.
+  the node schedulable with the NVIDIA GPU Operator (an unsupported configuration —
+  you own the driver lifecycle).
 - Recognize the PIS trade-off (one-time bake cost vs. repeated fast scale-out)
   and the H100 capacity/cost caveats.
 
@@ -162,7 +163,7 @@ version and point the pool at it. Updating tags on the PIS resource does not
 change a version's contents.
 
 > **When is PIS worth it?** When a pool scales out repeatedly. The bake is a
-> one-time front-loaded cost (~25–40 min); the payoff is every node that boots
+> one-time front-loaded cost (~25–45 min); the payoff is every node that boots
 > from the result. For a pool that never scales, the bake can cost more than it
 > saves.
 
