@@ -2,12 +2,39 @@
 
 This Go sample reads an Azure Key Vault secret as a Microsoft Entra application, using a user-assigned managed identity (UAMI) as a federated credential. The pod authenticates as the source UAMI through Azure Kubernetes Service (AKS) identity binding.
 
-```text
-Pod-bound ServiceAccount token
-  -> AKS identity binding
-  -> source UAMI access token for api://AzureADTokenExchange
-  -> Microsoft Entra application token for Key Vault
-  -> Key Vault
+The token chain uses the source UAMI as a credential for the target application:
+
+```mermaid
+flowchart TD
+    SA["Pod-bound ServiceAccount token"]
+    IB["AKS identity binding"]
+    UAMI["Source UAMI access token<br/>Audience: api://AzureADTokenExchange"]
+    Entra["Microsoft Entra token exchange<br/>Target app FIC trusts the source UAMI"]
+    App["Target application access token<br/>Audience: Key Vault"]
+    KV["Key Vault"]
+    SA --> IB --> UAMI --> Entra --> App --> KV
+```
+
+The application in the pod performs both exchanges. Only the first uses the identity binding proxy:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Pod as Application in AKS pod
+    participant IB as AKS identity binding
+    participant Entra as Microsoft Entra
+    participant KV as Key Vault
+    Note over Pod: Key Vault client requests a token from the target credential
+    Note over Pod: Target credential calls the source credential through its assertion callback
+    Pod->>IB: Pod-bound ServiceAccount token + source UAMI client ID<br/>Scope: api://AzureADTokenExchange/.default
+    IB->>IB: Validate the pod token and authorization to use the source UAMI
+    IB-->>Pod: Source UAMI access token
+    Pod->>Entra: Source UAMI token as client assertion + target app client ID<br/>Scope: https://vault.azure.net/.default
+    Entra->>Entra: Validate the target app FIC that trusts the source UAMI
+    Entra-->>Pod: Target application access token for Key Vault
+    Pod->>KV: Read secret using the target application token
+    KV->>KV: Check the target service principal's resource permissions
+    KV-->>Pod: Secret
 ```
 
 The sample uses two different client IDs. `AZURE_CLIENT_ID` identifies the source UAMI; `APPLICATION_CLIENT_ID` identifies the target app. It doesn't create an application secret, print tokens or secret values, or require special Entra routing.
@@ -17,7 +44,7 @@ This sample targets Azure public cloud with the source UAMI and app registration
 ## Prerequisites
 
 - An AKS cluster with workload identity and an OIDC issuer enabled. Follow [Set up identity bindings](https://learn.microsoft.com/azure/aks/identity-bindings) for prerequisites and permissions.
-- Azure CLI with the `az aks identity-binding` commands, `kubectl`, Docker with Buildx, and `envsubst`. Go 1.25 or later is needed only for a local build.
+- Azure CLI with the `az aks identity-binding` commands, `kubectl`, Docker with Buildx, and `envsubst`. Go 1.27 or later is needed only for a local build. The container build uses Go 1.27.5.
 - Permission to create a UAMI and identity binding, configure Kubernetes RBAC, create an Entra app and its federated credential, and assign Azure roles.
 - An Azure container registry that your AKS cluster can pull from.
 - An Azure RBAC-enabled Key Vault containing a test secret. Use a dedicated test vault.

@@ -1,6 +1,6 @@
 module github.com/Azure/AKS/examples/identity-binding-fic-chaining
 
-go 1.25.0
+go 1.27.0
 
 require (
 	github.com/Azure/azure-sdk-for-go/sdk/azcore v1.23.3
