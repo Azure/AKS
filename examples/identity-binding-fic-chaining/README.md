@@ -8,11 +8,12 @@ The token chain uses the source UAMI as a credential for the target application:
 flowchart TD
     SA["Pod-bound ServiceAccount token"]
     IB["AKS identity binding"]
+    SourceEntra["Microsoft Entra token exchange<br/>Source UAMI identity binding FIC"]
     UAMI["Source UAMI access token<br/>Audience: api://AzureADTokenExchange"]
     Entra["Microsoft Entra token exchange<br/>Target app FIC trusts the source UAMI"]
     App["Target application access token<br/>Audience: Key Vault"]
     KV["Key Vault"]
-    SA --> IB --> UAMI --> Entra --> App --> KV
+    SA --> IB --> SourceEntra --> UAMI --> Entra --> App --> KV
 ```
 
 The application in the pod performs both exchanges. Only the first uses the identity binding proxy:
@@ -28,6 +29,9 @@ sequenceDiagram
     Note over Pod: Target credential calls the source credential through its assertion callback
     Pod->>IB: Pod-bound ServiceAccount token + source UAMI client ID<br/>Scope: api://AzureADTokenExchange/.default
     IB->>IB: Validate the pod token and authorization to use the source UAMI
+    IB->>Entra: Forward source UAMI token request
+    Entra->>Entra: Validate the source UAMI's identity binding FIC
+    Entra-->>IB: Source UAMI access token<br/>Audience: api://AzureADTokenExchange
     IB-->>Pod: Source UAMI access token
     Pod->>Entra: Source UAMI token as client assertion + target app client ID<br/>Scope: https://vault.azure.net/.default
     Entra->>Entra: Validate the target app FIC that trusts the source UAMI
@@ -37,14 +41,14 @@ sequenceDiagram
     KV-->>Pod: Secret
 ```
 
-The sample uses two different client IDs. `AZURE_CLIENT_ID` identifies the source UAMI; `APPLICATION_CLIENT_ID` identifies the target app. It doesn't create an application secret, print tokens or secret values, or require special Entra routing.
+The sample uses two different client IDs. `AZURE_CLIENT_ID` identifies the source UAMI; `APPLICATION_CLIENT_ID` identifies the target app. It doesn't create an application secret or print tokens or secret values.
 
 This sample targets Azure public cloud with the source UAMI and app registration in the same tenant.
 
 ## Prerequisites
 
-- An AKS cluster with workload identity and an OIDC issuer enabled. Follow [Set up identity bindings](https://learn.microsoft.com/azure/aks/identity-bindings) for prerequisites and permissions.
-- Azure CLI with the `az aks identity-binding` commands, `kubectl`, Docker with Buildx, and `envsubst`. Go 1.27 or later is needed only for a local build. The container build uses Go 1.27.5.
+- An AKS cluster with workload identity and an OIDC issuer enabled. Identity bindings don't yet support clusters with API server VNet integration. Follow [Set up identity bindings](https://learn.microsoft.com/azure/aks/identity-bindings) for prerequisites and permissions.
+- Azure CLI 2.73.0 or later with the `az aks identity-binding` commands, `kubectl`, Docker with Buildx, and `envsubst`. Go 1.27 or later is needed only for a local build. The container build uses Go 1.27.5.
 - Permission to create a UAMI and identity binding, configure Kubernetes RBAC, create an Entra app and its federated credential, and assign Azure roles.
 - An Azure container registry that your AKS cluster can pull from.
 - An Azure RBAC-enabled Key Vault containing a test secret. Use a dedicated test vault.
@@ -136,14 +140,14 @@ For portal instructions, restrictions, and other cloud audiences, see [Configure
 
 ## Build and run
 
-Build from this folder. Use a versioned image tag.
+Build from this folder. Use a versioned image tag. The build cross-compiles on the build host and publishes Linux images for both AMD64 and Arm64 nodes.
 
 ```bash
 export REGISTRY_SERVER=$(az acr show --name "$ACR_NAME" --query loginServer -o tsv)
 export SAMPLE_IMAGE="${REGISTRY_SERVER}/fic-chaining:v1"
 
 az acr login --name "$ACR_NAME"
-docker buildx build --platform linux/amd64 --tag "$SAMPLE_IMAGE" --push .
+docker buildx build --platform linux/amd64,linux/arm64 --tag "$SAMPLE_IMAGE" --push .
 
 # Skip this command if the cluster already has permission to pull from the registry.
 az aks update --resource-group "$RESOURCE_GROUP" --name "$CLUSTER_NAME" --attach-acr "$ACR_NAME"
@@ -153,6 +157,8 @@ az aks get-credentials --resource-group "$RESOURCE_GROUP" \
   --name "$CLUSTER_NAME" --file ./kubeconfig
 export KUBECONFIG="$PWD/kubeconfig"
 
+# Wait for the webhook deployment to finish rolling out before creating the Job.
+# The webhook injects the projected token and identity binding settings at pod creation.
 kubectl rollout status deployment/azure-wi-webhook-controller-manager \
   --namespace kube-system --timeout=180s
 
@@ -191,7 +197,7 @@ The target app trusts the source UAMI, not an application namespace's ServiceAcc
 
 This is not on-behalf-of authorization: it doesn't require a second workload's token or preserve that workload's identity in the final authorization decision. Identity binding still requires the source pod's bound ServiceAccount token.
 
-Your application must explicitly implement both credential steps and configure both identities. An IB-enabled SDK or pod annotation alone doesn't add chaining support.
+Your application must explicitly implement both credential steps and configure both identities. Enabling identity binding in the SDK (`EnableAzureProxy`) or adding the pod annotation doesn't add chaining by itself.
 
 ## Troubleshoot
 
