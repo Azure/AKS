@@ -61,6 +61,7 @@ spec:
         azure.workload.identity/use-identity-binding: "true"
     spec:
       serviceAccountName: fic-chaining
+      automountServiceAccountToken: false
       restartPolicy: Never
       nodeSelector:
         kubernetes.io/os: linux
