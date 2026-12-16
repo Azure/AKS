@@ -496,8 +496,8 @@ file build/rss.xml build/atom.xml build/feed.xml
 ```
 
 If feeds are invalid, check:
-- [ ] Post folders use the publication date: `YYYY-MM-DD-slug`
-- [ ] No `date` field in blog post front matter
+- [ ] Posts without a `date` override use a valid `YYYY-MM-DD-slug` folder
+- [ ] Existing `date` overrides are valid; preserve published dates and folder names during unrelated edits
 - [ ] No `draft: true` posts in feeds (only published posts)
 
 ### Analytics not working
