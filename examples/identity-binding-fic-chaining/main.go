@@ -17,6 +17,9 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/security/keyvault/azsecrets"
 )
 
+// Azure public-cloud audience; sovereign clouds require a different token-exchange audience.
+const tokenExchangeAudience = "api://AzureADTokenExchange"
+
 func newChainedCredential(tenantID, applicationClientID string) (azcore.TokenCredential, error) {
 	source, err := azidentity.NewWorkloadIdentityCredential(&azidentity.WorkloadIdentityCredentialOptions{
 		EnableAzureProxy: true,
@@ -27,7 +30,7 @@ func newChainedCredential(tenantID, applicationClientID string) (azcore.TokenCre
 
 	getAssertion := func(ctx context.Context) (string, error) {
 		token, err := source.GetToken(ctx, policy.TokenRequestOptions{
-			Scopes: []string{"api://AzureADTokenExchange/.default"},
+			Scopes: []string{tokenExchangeAudience + "/.default"},
 		})
 		if err != nil {
 			return "", fmt.Errorf("acquire source managed identity token through identity binding: %w", err)
@@ -41,6 +44,8 @@ func newChainedCredential(tenantID, applicationClientID string) (azcore.TokenCre
 }
 
 func run(ctx context.Context) error {
+	// Without the proxy environment setting, EnableAzureProxy can fall back to Entra directly.
+	// Fail early so missing pod configuration doesn't surface as a confusing federation error.
 	required := []string{
 		"AZURE_CLIENT_ID",
 		"AZURE_TENANT_ID",

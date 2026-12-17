@@ -142,6 +142,8 @@ For portal instructions, restrictions, and other cloud audiences, see [Configure
 
 Build from this folder. Use a versioned image tag. The build cross-compiles on the build host and publishes Linux images for both AMD64 and Arm64 nodes.
 
+If Docker reports that multi-platform builds aren't supported by the `docker` driver, run `docker buildx create --driver docker-container --use` and retry the build.
+
 ```bash
 export REGISTRY_SERVER=$(az acr show --name "$ACR_NAME" --query loginServer -o tsv)
 export SAMPLE_IMAGE="${REGISTRY_SERVER}/fic-chaining:v1"
