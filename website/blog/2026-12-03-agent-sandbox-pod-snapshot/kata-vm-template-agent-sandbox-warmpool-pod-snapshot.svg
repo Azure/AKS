@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-labelledby="title desc">
+  <title id="title">Kata v2 with a preinitialized VM template, Agent Sandbox warmpool, and Pod snapshot</title>
+  <desc id="desc">Three optional techniques act at different stages. Kata v2 can start a new sandbox VM from a preinitialized template. The guest kernel and Kata agent are ready, but the application still initializes. A warm pool keeps initialized sandboxes running for new sessions. A pod snapshot preserves supported process state from an initialized pod so its processes can resume later. Use the techniques separately or together.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#435a70"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #18334b; }
+    .title { font-size: 24px; font-weight: 700; }
+    .label { font-size: 18px; font-weight: 650; }
+    .body { font-size: 16px; }
+  </style>
+  <rect width="840" height="360" rx="14" fill="#fff"/>
+  <text x="20" y="33" class="title">Three ways to save time in the life of a task</text>
+  <text x="20" y="58" class="body">Use these techniques separately or together.</text>
+
+  <g fill="none" stroke="#435a70" stroke-width="2.5" marker-end="url(#arrow)">
+    <path d="M126 225H387"/>
+    <path d="M413 225H667"/>
+  </g>
+  <g fill="#18334b">
+    <circle cx="115" cy="225" r="7"/>
+    <circle cx="400" cy="225" r="7"/>
+    <circle cx="680" cy="225" r="7"/>
+  </g>
+  <g class="label" text-anchor="middle">
+    <text x="115" y="205">Start the sandbox VM</text>
+    <text x="400" y="205">Accept a new task</text>
+    <text x="680" y="205">Pause and resume work</text>
+  </g>
+
+  <g fill="none" stroke-width="2" stroke-dasharray="4 4">
+    <path d="M115 171V185" stroke="#496a9c"/>
+    <path d="M400 236V256" stroke="#257668"/>
+    <path d="M680 171V185" stroke="#75538c"/>
+  </g>
+  <rect x="20" y="81" width="415" height="90" rx="12" fill="#eaf1fc" stroke="#496a9c"/>
+  <text x="36" y="108" class="label">Kata v2 with a preinitialized VM template</text>
+  <text x="36" y="134" class="body">The guest kernel and Kata agent are ready.</text>
+  <text x="36" y="156" class="body">The app still initializes.</text>
+
+  <rect x="247" y="256" width="306" height="90" rx="12" fill="#e6f4f0" stroke="#257668"/>
+  <text x="263" y="283" class="label">Agent Sandbox warmpool</text>
+  <text x="263" y="309" class="body">Keep initialized sandboxes running</text>
+  <text x="263" y="331" class="body">for new sessions to claim.</text>
+
+  <rect x="492" y="81" width="328" height="90" rx="12" fill="#f3edf8" stroke="#75538c"/>
+  <text x="508" y="108" class="label">Pod snapshot</text>
+  <text x="508" y="134" class="body">Save supported process state. Resume</text>
+  <text x="508" y="156" class="body">those processes in a replacement pod.</text>
+</svg>

@@ -687,6 +687,7 @@ amanda-wang:
   title: Product Manager 2 at Microsoft
   url: https://github.com/wangyira
   image_url: https://github.com/wangyira.png
+  page: true
   socials:
     github: wangyira
     linkedin: amandawang14
@@ -707,6 +708,25 @@ joe-yostos:
   url: https://github.com/JosephYostos
   socials:
     github: JosephYostos
+
+matt-boersma:
+  name: Matt Boersma
+  title: Software Engineer
+  image_url: https://github.com/mboersma.png
+  page: true
+  socials:
+    linkedin: matt-boersma-18210512a
+    github: mboersma
+
+alima-azamat:
+  name: Alima Azamat
+  title: Software Engineer
+  url: https://github.com/alimaazamat
+  image_url: https://github.com/alimaazamat.png
+  page: true
+  socials:
+    linkedin: alima-azamat
+    github: alimaazamat
 
 shashank-barsin:
   name: Shashank Barsin
