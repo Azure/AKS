@@ -718,3 +718,12 @@ shashank-barsin:
     x: SBarsin
     linkedin: shashank-barsin-1898643b
     github: shashankbarsin
+
+cameron-meissner:
+  name: Cameron Meissner
+  title: Senior Software Engineer at Microsoft
+  url: https://github.com/cameronmeissner
+  image_url: https://github.com/cameronmeissner.png
+  page: false # set to true when the first post is published
+  socials:
+    github: cameronmeissner
